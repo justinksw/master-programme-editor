@@ -1251,7 +1251,7 @@
       renderWbsTable();
       renderGantt();
       syncWbsHeaderGutter();
-      if (selectedUid !== null) renderInspector();
+      renderInspector(); // v3: also refresh an open Inspector after Import/Reset/Delete clear the selection
     }
 
     function syncWbsHeaderGutter() {
