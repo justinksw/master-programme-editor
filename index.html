@@ -390,6 +390,39 @@
       background: var(--bg-panel) !important;
     }
 
+    /* v3: left-list inline editors for ID, Task Name, Party, Pred, Status — same quiet look as Start/Finish */
+    .inline-text, .inline-status {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid transparent !important;
+      background: transparent !important;
+      padding: 2px 3px !important;
+      font-size: 11.5px !important;
+      border-radius: 4px !important;
+      box-shadow: none !important;
+    }
+    .inline-text:hover, .inline-text:focus, .inline-status:hover, .inline-status:focus {
+      border-color: var(--border-strong) !important;
+      background: var(--bg-panel) !important;
+    }
+    .inline-id { color: var(--text-secondary) !important; font-variant-numeric: tabular-nums; }
+    .inline-party { color: var(--text-secondary) !important; }
+    .inline-preds { color: var(--text-secondary) !important; font-variant-numeric: tabular-nums; }
+    .inline-text.task-name-text { font-size: 12.5px !important; text-overflow: ellipsis; }
+    .inline-status {
+      -webkit-appearance: none;
+      appearance: none;
+      font-size: 11px !important;
+      font-weight: 500;
+      padding: 1px 4px !important;
+      cursor: pointer;
+    }
+    .inline-status.status-Confirmed { color: #0F766E !important; background: rgba(15, 118, 110, 0.08) !important; }
+    .inline-status.status-CLASH { color: #DC2626 !important; background: rgba(220, 38, 38, 0.10) !important; font-weight: 600; }
+    .inline-status.status-MISSING { color: #DC2626 !important; background: rgba(220, 38, 38, 0.10) !important; font-weight: 600; }
+    .inline-status.status-Pending { color: #B45309 !important; background: rgba(180, 83, 9, 0.10) !important; }
+    .inline-status.status-TBC { color: #6E6E73 !important; background: rgba(110, 110, 115, 0.10) !important; }
+
     .status-text {
       font-size: 11px;
       font-weight: 500;
@@ -1330,17 +1363,17 @@
         const predsStr = (t.preds || []).join(", ");
 
         row.innerHTML = `
-          <div class="wbs-cell tabular" style="color:var(--text-secondary);font-size:11.5px;">${escapeHtml(t.uid)}</div>
+          <div class="wbs-cell tabular"><input type="text" inputmode="numeric" class="inline-text inline-id" data-field="uid" data-uid="${t.uid}" value="${escapeHtml(t.uid)}" title="ID ${escapeHtml(t.uid)}" /></div>
           <div class="wbs-cell">
             <div class="wbs-name-wrap" style="padding-left:${indentPx}px;">
               ${t.type === "Summary"
                 ? `<button class="chevron-btn" data-toggle-uid="${t.uid}" title="Collapse/Expand">${isCollapsed ? "▸" : "▾"}</button>`
                 : `<span style="width:18px;flex-shrink:0;display:inline-flex;justify-content:center;">${t.type === "Milestone" ? '<span class="milestone-dot"></span>' : ""}</span>`
               }
-              <span class="task-name-text" title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</span>
+              <input type="text" class="inline-text task-name-text" data-field="name" data-uid="${t.uid}" value="${escapeHtml(t.name)}" title="${escapeHtml(t.name)}" />
             </div>
           </div>
-          <div class="wbs-cell" style="font-size:11.5px;color:var(--text-secondary);" title="${escapeHtml(t.party)}">${escapeHtml(t.party)}</div>
+          <div class="wbs-cell"><input type="text" class="inline-text inline-party" data-field="party" data-uid="${t.uid}" value="${escapeHtml(t.party)}" title="${escapeHtml(t.party)}" /></div>
           <div class="wbs-cell">
             ${t.type === "Summary"
               ? `<span class="tabular" style="font-size:11.5px;padding-left:4px;">${t.start}</span>`
@@ -1361,9 +1394,11 @@
               : `<input type="number" min="1" class="inline-num" data-field="dur" data-uid="${t.uid}" value="${dur}" />`
             }
           </div>
-          <div class="wbs-cell tabular" style="font-size:11.5px;color:var(--text-secondary);" title="${escapeHtml(predsStr)}">${escapeHtml(predsStr)}</div>
+          <div class="wbs-cell tabular"><input type="text" class="inline-text inline-preds" data-field="preds" data-uid="${t.uid}" value="${escapeHtml(predsStr)}" title="${escapeHtml(predsStr)}" placeholder="" /></div>
           <div class="wbs-cell">
-            ${t.status ? `<span class="status-text status-${escapeHtml(t.status)}">${escapeHtml(t.status)}</span>` : ""}
+            <select class="inline-status${t.status ? ` status-${escapeHtml(t.status)}` : ""}" data-field="status" data-uid="${t.uid}" title="Status">
+              ${statusOptionsHtml(t.status)}
+            </select>
           </div>
         `;
 
@@ -1376,8 +1411,8 @@
             renderAll();
             return;
           }
-          if (e.target.closest("input")) {
-            // v3: an inline Start/Finish/Days input — select the row without rebuilding the
+          if (e.target.closest("input, select")) {
+            // v3: an inline left-list editor — select the row without rebuilding the
             // left table, otherwise the clicked input is destroyed and cannot take focus.
             if (selectedUid !== t.uid) {
               selectedUid = t.uid;
@@ -1389,6 +1424,9 @@
               });
               renderInspector();
             }
+            // v3: every left-list cell is now an editor, so open the Inspector here too,
+            // as a plain row click (selectTask(uid, true)) did before.
+            document.getElementById("inspector").classList.remove("collapsed");
             return;
           }
           selectTask(t.uid, true);
@@ -1396,7 +1434,14 @@
 
         row.addEventListener("mousedown", (e) => {
           if (e.button !== 0) return;
-          if (e.target.closest("input, button, select, textarea, a")) return;
+          const ctl = e.target.closest("input, button, select, textarea, a");
+          if (ctl) {
+            // v3: the left-list text editors (ID, Task Name, Party, Days, Pred) now cover most of
+            // the row. Allow a row drag to start from one of them only if it was not already
+            // focused, so dragging inside an editor that is being edited still selects text.
+            const fromTextEditor = ctl.matches("input.inline-text, input.inline-num");
+            if (!fromTextEditor || document.activeElement === ctl) return;
+          }
           beginRowDrag(e, t.uid, row);
         });
 
@@ -1407,7 +1452,18 @@
       container.appendChild(frag);
 
       // Attach inline input handlers
-      container.querySelectorAll(".inline-date, .inline-num").forEach(inp => {
+      container.querySelectorAll(".inline-date, .inline-num, .inline-text, .inline-status").forEach(inp => {
+        if (inp.matches(".inline-text, .inline-num")) {
+          // Enter commits (blur fires "change"); Escape reverts to the value when editing began.
+          inp.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") { e.preventDefault(); e.target.blur(); }
+            else if (e.key === "Escape" && e.target.dataset.editStart !== undefined) {
+              e.target.value = e.target.dataset.editStart;
+              e.target.blur();
+            }
+          });
+          inp.addEventListener("focus", (e) => { e.target.dataset.editStart = e.target.value; });
+        }
         inp.addEventListener("change", (e) => {
           const uid = Number(e.target.dataset.uid);
           const field = e.target.dataset.field;
@@ -1436,10 +1492,82 @@
             t.finish = addDays(t.start, d - 1);
             cascadeFrom(t.uid);
             saveState();
-            renderAll();
+            refreshAfterInlineEdit(e.target); // v3: keep the Days editor alive (was renderAll)
+          } else if (field === "name") {
+            t.name = e.target.value.trim() || "Untitled Task"; // same rule as the Inspector
+            saveState();
+            refreshAfterInlineEdit(e.target);
+          } else if (field === "party") {
+            t.party = e.target.value.trim() || "Joint"; // same rule as the Inspector
+            populatePartyDropdown();
+            saveState();
+            refreshAfterInlineEdit(e.target);
+          } else if (field === "status") {
+            t.status = e.target.value;
+            saveState();
+            refreshAfterInlineEdit(e.target);
+          } else if (field === "preds") {
+            t.preds = parsePredInput(e.target.value, t.uid); // same rule as the Inspector
+            cascadeFrom(t.uid);
+            saveState();
+            refreshAfterInlineEdit(e.target);
+          } else if (field === "uid") {
+            const raw = e.target.value.trim();
+            const newUid = /^\d+$/.test(raw) ? parseInt(raw, 10) : NaN;
+            if (!Number.isFinite(newUid) || newUid <= 0) {
+              e.target.value = String(t.uid);
+              showToast("ID must be a whole number");
+              return;
+            }
+            if (newUid !== Number(t.uid) && tasks.some(x => Number(x.uid) === newUid)) {
+              e.target.value = String(t.uid);
+              showToast(`ID ${newUid} is already used by another row`);
+              return;
+            }
+            if (newUid !== t.uid) renameTaskUid(t, newUid);
+            saveState();
+            refreshAfterInlineEdit(e.target);
           }
         });
       });
+    }
+
+    // v3: Predecessors are comma-separated UIDs; unknown UIDs and the row itself are dropped
+    // (same rule as the Inspector's Predecessors field).
+    function parsePredInput(raw, selfUid) {
+      return String(raw || "")
+        .split(",")
+        .map(x => parseInt(x.trim(), 10))
+        .filter(n => !isNaN(n) && n !== selfUid && tasks.some(x => x.uid === n));
+    }
+
+    // v3: the left-list ID column shows t.uid. Renaming it moves every predecessor reference
+    // to the new uid, keeps the selection / collapsed state / critical highlight on the row,
+    // and keeps the separate CSV "ID" (r5_id) aligned only when it equalled the old uid.
+    function renameTaskUid(t, newUid) {
+      const oldUid = t.uid;
+      t.uid = newUid;
+      if (String(t.r5_id) === String(oldUid)) t.r5_id = String(newUid);
+      tasks.forEach(x => {
+        if (x.preds && x.preds.length) x.preds = x.preds.map(p => (Number(p) === Number(oldUid) ? newUid : p));
+      });
+      if (selectedUid === oldUid) selectedUid = newUid;
+      if (collapsedSet.has(oldUid)) { collapsedSet.delete(oldUid); collapsedSet.add(newUid); }
+      if (criticalUids.has(oldUid)) { criticalUids.delete(oldUid); criticalUids.add(newUid); }
+      document.querySelectorAll("#wbs-rows .wbs-row").forEach(row => {
+        if (Number(row.dataset.uid) !== oldUid) return;
+        row.dataset.uid = String(newUid);
+        row.querySelectorAll("[data-uid]").forEach(el => { el.dataset.uid = String(newUid); });
+      });
+    }
+
+    const STATUS_CHOICES = ["", "Confirmed", "CLASH", "MISSING", "Pending", "TBC"];
+    function statusOptionsHtml(current) {
+      const cur = current || "";
+      const opts = STATUS_CHOICES.map(v =>
+        `<option value="${escapeHtml(v)}" ${v === cur ? "selected" : ""}>${v === "" ? "—" : escapeHtml(v)}</option>`);
+      if (!STATUS_CHOICES.includes(cur)) opts.push(`<option value="${escapeHtml(cur)}" selected>${escapeHtml(cur)}</option>`);
+      return opts.join("");
     }
 
     // v3: Chromium fires "change" on a date input after each completed segment while the
@@ -1481,6 +1609,29 @@
           const span = cells[5].querySelector("span");
           if (span && span.textContent !== durText) span.textContent = durText;
         }
+        // v3: ID, Task Name, Party, Pred, Status. Skip the editor being edited only while it
+        // still has focus; after Enter / leaving it, show the stored (normalised) value.
+        const keepEditing = (el) => el === editedInput && document.activeElement === el;
+        const setVal = (el, v) => { if (el && !keepEditing(el) && el.value !== v) el.value = v; };
+        setVal(cells[0].querySelector("input.inline-id"), String(t.uid));
+        const nameInp = cells[1].querySelector("input.task-name-text");
+        setVal(nameInp, t.name || "");
+        if (nameInp) nameInp.title = t.name || "";
+        setVal(cells[2].querySelector("input.inline-party"), t.party || "");
+        const predInp = cells[6].querySelector("input.inline-preds");
+        const predsStr = (t.preds || []).join(", ");
+        setVal(predInp, predsStr);
+        if (predInp) predInp.title = predsStr;
+        const stSel = cells[7].querySelector("select.inline-status");
+        if (stSel) {
+          const st = t.status || "";
+          if (stSel !== editedInput && stSel.value !== st) {
+            if (![...stSel.options].some(o => o.value === st)) stSel.insertAdjacentHTML("beforeend", `<option value="${escapeHtml(st)}">${escapeHtml(st)}</option>`);
+            stSel.value = st;
+          }
+          STATUS_CHOICES.forEach(v => { if (v) stSel.classList.toggle(`status-${v}`, v === st); });
+          if (st && !STATUS_CHOICES.includes(st)) stSel.classList.add(`status-${st}`);
+        }
       });
     }
 
@@ -1496,6 +1647,7 @@
 
       const onMove = (ev) => {
         if (!rowDragState) return;
+        if (rowDragState.active && ev.cancelable) ev.preventDefault();
         const dy = ev.clientY - rowDragState.startY;
         const dx = ev.clientX - rowDragState.startX;
         if (!rowDragState.active) {
@@ -1503,6 +1655,9 @@
           rowDragState.active = true;
           rowDragMoved = true;
           rowEl.classList.add("row-dragging");
+          // v3: a drag that started on a left-list text editor — drop focus so the drag does not edit text
+          const ae = document.activeElement;
+          if (ae && ae.matches && ae.matches("#wbs-rows input.inline-text, #wbs-rows input.inline-num")) ae.blur();
         }
         const el = document.elementFromPoint(ev.clientX, ev.clientY);
         const over = el && el.closest ? el.closest("#wbs-rows .wbs-row") : null;
