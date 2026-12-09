@@ -840,29 +840,6 @@
       }
     }
 
-/* PREVIEW_BADGE: remove this block and the #preview-badge element before live */
-    #preview-badge {
-      position: fixed;
-      bottom: 10px;
-      left: 10px;
-      z-index: 200;
-      pointer-events: none;
-      font-family: var(--font-sans);
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      color: #92400E;
-      background: #FEF3C7;
-      border: 1px solid #F59E0B;
-      border-radius: 999px;
-      padding: 3px 8px;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
-      max-width: calc(100vw - 20px);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
     /* v3 PC only (>=861px): widen left-list Start/Finish so the full date incl. year is
        readable beside the calendar icon. Phone-width rules above are unchanged. */
     @media (min-width: 861px) {
@@ -874,9 +851,6 @@
   </style>
 </head>
 <body>
-  <!-- PREVIEW_BADGE: remove before live -->
-  <div id="preview-badge" aria-hidden="true">PREVIEW</div>
-
   <div class="app-shell">
     <!-- Top Toolbar -->
     <header class="toolbar">
