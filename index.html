@@ -829,6 +829,15 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    /* v3 PC only (>=861px): widen left-list Start/Finish so the full date incl. year is
+       readable beside the calendar icon. Phone-width rules above are unchanged. */
+    @media (min-width: 861px) {
+      .wbs-header-row, .wbs-row {
+        grid-template-columns: 54px minmax(220px, 1fr) 84px 116px 116px 48px 66px 76px;
+        min-width: 780px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1367,7 +1376,22 @@
             renderAll();
             return;
           }
-          selectTask(t.uid, !e.target.matches("input"));
+          if (e.target.closest("input")) {
+            // v3: an inline Start/Finish/Days input — select the row without rebuilding the
+            // left table, otherwise the clicked input is destroyed and cannot take focus.
+            if (selectedUid !== t.uid) {
+              selectedUid = t.uid;
+              document.querySelectorAll("#wbs-rows .wbs-row.selected").forEach(r => r.classList.remove("selected"));
+              row.classList.add("selected");
+              const idx = visibleTasks.indexOf(t);
+              document.querySelectorAll("#gantt-bars-layer .gantt-row-bg").forEach((bg, i) => {
+                bg.classList.toggle("selected", i === idx);
+              });
+              renderInspector();
+            }
+            return;
+          }
+          selectTask(t.uid, true);
         });
 
         row.addEventListener("mousedown", (e) => {
@@ -1400,13 +1424,13 @@
             }
             cascadeFrom(t.uid);
             saveState();
-            renderAll();
+            refreshAfterInlineEdit(e.target);
           } else if (field === "finish" && e.target.value) {
             t.finish = e.target.value < t.start ? t.start : e.target.value;
             if (t.type === "Milestone") t.start = t.finish;
             cascadeFrom(t.uid);
             saveState();
-            renderAll();
+            refreshAfterInlineEdit(e.target);
           } else if (field === "dur") {
             const d = Math.max(1, parseInt(e.target.value, 10) || 1);
             t.finish = addDays(t.start, d - 1);
@@ -1415,6 +1439,48 @@
             renderAll();
           }
         });
+      });
+    }
+
+    // v3: Chromium fires "change" on a date input after each completed segment while the
+    // user is still typing. Rebuilding the left table then destroys the input being edited,
+    // so refresh everything else and sync the other left-list values in place instead.
+    function refreshAfterInlineEdit(editedInput) {
+      recalculateSummaries();
+      computeTimelineBounds();
+      visibleTasks = computeVisibleTasks();
+      updateMetrics();
+      syncLeftListValues(editedInput);
+      renderGantt();
+      syncWbsHeaderGutter();
+      renderInspector();
+    }
+
+    function syncLeftListValues(editedInput) {
+      document.querySelectorAll("#wbs-rows .wbs-row").forEach(row => {
+        const t = tasks.find(x => x.uid === Number(row.dataset.uid));
+        if (!t) return;
+        const cells = row.children;
+        [["start", cells[3]], ["finish", cells[4]]].forEach(([field, cell]) => {
+          const v = t[field] || "";
+          const inp = cell.querySelector("input.inline-date");
+          if (inp) {
+            if (inp !== editedInput && inp.value !== v) inp.value = v;
+            if (inp !== editedInput) inp.classList.toggle("empty-date", !v);
+          } else {
+            const span = cell.querySelector("span");
+            if (span && span.textContent !== v) span.textContent = v;
+          }
+        });
+        const dur = taskDurationDays(t);
+        const durText = dur === null ? "" : `${dur}d`;
+        const num = cells[5].querySelector("input.inline-num");
+        if (num) {
+          if (dur !== null && num.value !== String(dur)) num.value = String(dur);
+        } else {
+          const span = cells[5].querySelector("span");
+          if (span && span.textContent !== durText) span.textContent = durText;
+        }
       });
     }
 
