@@ -926,11 +926,13 @@
 
     <!-- Bottom Legend -->
     <footer class="legend-bar">
-      <span class="legend-item"><span class="swatch" style="background:var(--bar-summary);height:5px;"></span>Summary</span>
-      <span class="legend-item"><span class="swatch" style="background:var(--bar-bw);"></span>BW / Tendering</span>
-      <span class="legend-item"><span class="swatch" style="background:var(--bar-em);"></span>E&amp;M Works</span>
-      <span class="legend-item"><span class="swatch diamond" style="background:var(--bar-milestone);"></span>Milestone</span>
-      <span class="legend-item"><span class="swatch" style="background:var(--bar-clash);"></span>Clash / Missing</span>
+      <span class="legend-items" id="legend-items" style="display:contents;">
+        <span class="legend-item"><span class="swatch" style="background:var(--bar-summary);height:5px;"></span>Summary</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--bar-bw);"></span>BW / Tendering</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--bar-em);"></span>E&amp;M Works</span>
+        <span class="legend-item"><span class="swatch diamond" style="background:var(--bar-milestone);"></span>Milestone</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--bar-clash);"></span>Clash / Missing</span>
+      </span>
       <span style="margin-left:auto;">Drag bars to move · Drag edges to resize · Auto-saved locally</span>
     </footer>
   </div>
@@ -1204,6 +1206,8 @@
       visibleTasks = computeVisibleTasks();
       populatePartyDropdown();
       updateMetrics();
+      // Hide bottom-left legend items only when the programme has 0 tasks; right hint stays.
+      document.getElementById("legend-items").style.display = tasks.length === 0 ? "none" : "contents";
       renderWbsTable();
       renderGantt();
       if (selectedUid !== null) renderInspector();
