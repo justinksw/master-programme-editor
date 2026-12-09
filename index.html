@@ -895,6 +895,7 @@
           <input type="file" id="file-import-xml" accept=".xml,.csv" style="display:none" />
           <button class="btn" id="btn-export-xml">Export MS Project .xml</button>
           <button class="btn" id="btn-export-csv">Export .csv</button>
+          <button class="btn" id="btn-auto-arrange-id" title="Renumber the left-list ID to 1, 2, 3… in the current row order (all rows, including filtered-out rows)">Auto-arrange ID</button>
           <button class="btn btn-danger" id="btn-reset">Reset</button>
           <button class="btn" id="btn-toggle-inspector">Inspector</button>
         </div>
@@ -982,7 +983,7 @@
           <button class="btn" id="btn-close-inspector" style="padding:2px 7px;">✕</button>
         </div>
         <div class="inspector-body" id="inspector-body">
-          <div style="color:var(--text-secondary);font-size:12px;">Select any row to inspect or edit details.</div>
+          <div style="color:var(--text-secondary);font-size:12px;">Select any row to edit its notes.</div>
         </div>
         <div class="inspector-footer" id="inspector-footer" style="display:none;">
           <button class="btn btn-danger" id="btn-delete-task">Delete Task</button>
@@ -2002,7 +2003,7 @@
       const footer = document.getElementById("inspector-footer");
       const t = tasks.find(x => x.uid === selectedUid);
       if (!t) {
-        body.innerHTML = `<div style="color:var(--text-secondary);font-size:12px;">Select any row to inspect or edit details.</div>`;
+        body.innerHTML = `<div style="color:var(--text-secondary);font-size:12px;">Select any row to edit its notes.</div>`;
         footer.style.display = "none";
         return;
       }
@@ -2010,88 +2011,63 @@
       footer.style.display = "flex";
       document.getElementById("insp-uid-label").textContent = `ID ${t.uid}`;
 
+      // v3: the left task list edits ID, Task Name, Party, Days, Pred, Status, Start and Finish
+      // directly, so the Inspector keeps only Notes (plus Delete Task and the ID label in the footer).
       body.innerHTML = `
-        <div class="field-group">
-          <label class="field-label">Task Name</label>
-          <input type="text" id="insp-name" value="${escapeHtml(t.name)}" />
-        </div>
-        <div class="field-group">
-          <label class="field-label">Type</label>
-          <select id="insp-type">
-            <option value="Task" ${t.type === "Task" ? "selected" : ""}>Task</option>
-            <option value="Milestone" ${t.type === "Milestone" ? "selected" : ""}>Milestone</option>
-            <option value="Summary" ${t.type === "Summary" ? "selected" : ""}>Summary</option>
-          </select>
-        </div>
-        <div class="field-row">
-          <div class="field-group">
-            <label class="field-label">Party</label>
-            <input type="text" id="insp-party" value="${escapeHtml(t.party)}" />
-          </div>
-          <div class="field-group">
-            <label class="field-label">Status</label>
-            <select id="insp-status">
-              <option value="" ${!t.status ? "selected" : ""}>—</option>
-              <option value="Confirmed" ${t.status === "Confirmed" ? "selected" : ""}>Confirmed</option>
-              <option value="CLASH" ${t.status === "CLASH" ? "selected" : ""}>CLASH</option>
-              <option value="MISSING" ${t.status === "MISSING" ? "selected" : ""}>MISSING</option>
-              <option value="Pending" ${t.status === "Pending" ? "selected" : ""}>Pending</option>
-              <option value="TBC" ${t.status === "TBC" ? "selected" : ""}>TBC</option>
-            </select>
-          </div>
-        </div>
-        <div class="field-row">
-          <div class="field-group">
-            <label class="field-label">Start Date</label>
-            <input type="date" id="insp-start" value="${t.start}" ${t.type === "Summary" ? "disabled" : ""} />
-          </div>
-          <div class="field-group">
-            <label class="field-label">Finish Date</label>
-            <input type="date" id="insp-finish" value="${t.finish}" ${t.type === "Summary" ? "disabled" : ""} />
-          </div>
-        </div>
-        <div class="field-group">
-          <label class="field-label">Predecessors (Comma-separated UIDs)</label>
-          <input type="text" id="insp-preds" value="${escapeHtml((t.preds || []).join(", "))}" placeholder="e.g. 115, 116" />
-        </div>
         <div class="field-group">
           <label class="field-label">Review Notes &amp; Annotations</label>
           <textarea id="insp-notes" rows="5" style="resize:vertical;line-height:1.45;">${escapeHtml(t.notes)}</textarea>
         </div>
       `;
 
-      const commit = () => {
-        t.name = document.getElementById("insp-name").value.trim() || "Untitled Task";
-        t.type = document.getElementById("insp-type").value;
-        // Level stays in the data model and CSV/XML import-export; Inspector control removed
-        t.party = document.getElementById("insp-party").value.trim() || "Joint";
-        t.status = document.getElementById("insp-status").value;
-        if (t.type !== "Summary") {
-          const ns = document.getElementById("insp-start").value;
-          const nf = document.getElementById("insp-finish").value;
-          if (ns) t.start = ns;
-          if (t.type === "Milestone") {
-            t.finish = t.start;
-          } else if (nf) {
-            t.finish = nf < t.start ? t.start : nf;
-          }
-        }
-        const rawPreds = document.getElementById("insp-preds").value;
-        t.preds = rawPreds
-          .split(",")
-          .map(s => parseInt(s.trim(), 10))
-          .filter(n => !isNaN(n) && n !== t.uid && tasks.some(x => x.uid === n));
-        t.notes = document.getElementById("insp-notes").value;
-
-        cascadeFrom(t.uid);
+      document.getElementById("insp-notes").addEventListener("change", (e) => {
+        t.notes = e.target.value;
         saveState();
-        renderAll();
-      };
+        if (searchQuery.trim() !== "") { // search matches notes
+          visibleTasks = computeVisibleTasks();
+          renderWbsTable();
+          syncWbsHeaderGutter();
+        }
+      });
+    }
 
-      ["insp-name", "insp-type", "insp-party", "insp-status", "insp-start", "insp-finish", "insp-preds", "insp-notes"]
-        .forEach(id => {
-          document.getElementById(id).addEventListener("change", commit);
-        });
+    // v3: "Auto-arrange ID" — renumber the left-list ID (t.uid) to 1, 2, 3… in the stored
+    // tasks-array order. All rows are included (also rows hidden by search, filters or a
+    // collapsed summary). Rows are not reordered. Every predecessor reference is remapped
+    // old uid → new uid, and the separate CSV "ID" (r5_id) follows only when it equalled the
+    // old uid. The mapping is applied in one pass, so a new uid that equals another row's old
+    // uid cannot be confused. Selection, collapsed state and critical highlight stay on the
+    // same rows. Sequential 1..n cannot create duplicate IDs.
+    function autoArrangeIds() {
+      if (tasks.length === 0) {
+        showToast("No tasks to renumber");
+        return;
+      }
+      const oldToNew = new Map();
+      let changed = 0;
+      tasks.forEach((t, i) => {
+        const newUid = i + 1;
+        oldToNew.set(String(t.uid), newUid);
+        if (Number(t.uid) !== newUid) changed++;
+        if (String(t.r5_id) === String(t.uid)) t.r5_id = String(newUid);
+      });
+      const mapUid = (u) => {
+        const m = oldToNew.get(String(u));
+        return m === undefined ? u : m;
+      };
+      tasks.forEach(t => {
+        if (t.preds && t.preds.length) t.preds = t.preds.map(mapUid);
+      });
+      if (selectedUid !== null) selectedUid = mapUid(selectedUid);
+      collapsedSet = new Set(Array.from(collapsedSet, mapUid));
+      criticalUids = new Set(Array.from(criticalUids, mapUid));
+      tasks.forEach((t, i) => { t.uid = i + 1; });
+
+      saveState();
+      renderAll();
+      showToast(changed === 0
+        ? `IDs already 1–${tasks.length} in row order`
+        : `Renumbered ${changed} ID(s) to 1–${tasks.length} in row order`);
     }
 
     // =========================================================================
@@ -2722,6 +2698,7 @@
 
       document.getElementById("btn-export-xml").addEventListener("click", exportMsProjectXml);
       document.getElementById("btn-export-csv").addEventListener("click", exportCsv);
+      document.getElementById("btn-auto-arrange-id").addEventListener("click", autoArrangeIds);
 
       document.getElementById("btn-reset").addEventListener("click", () => {
         openModal(
