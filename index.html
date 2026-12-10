@@ -1180,6 +1180,7 @@
       renderGantt();
       syncWbsHeaderGutter();
       renderInspector(); // v3: also refresh an open Inspector after Import/Reset/Delete clear the selection
+      syncInspectorToCheckbox(); // close it when the selection was cleared and no row is selected
     }
 
     function syncWbsHeaderGutter() {
@@ -1301,7 +1302,7 @@
               });
               renderInspector();
             }
-            // The Inspector opens only while its checkbox is checked.
+            // Open only when the checkbox is checked and this row is selected.
             syncInspectorToCheckbox();
             return;
           }
@@ -1781,9 +1782,11 @@
       return !!(el && el.checked);
     }
 
-    // Checkbox and drawer stay in sync. The checkbox is not stored, so a reload starts unchecked.
+    // The drawer is open only when the checkbox is checked AND a task row is selected.
+    // The checkbox itself is not stored, so a reload starts unchecked and closed.
     function syncInspectorToCheckbox() {
-      const open = inspectorChecked();
+      const hasSelection = tasks.some(t => t.uid === selectedUid);
+      const open = inspectorChecked() && hasSelection;
       document.getElementById("inspector").classList.toggle("collapsed", !open);
     }
 
@@ -2688,6 +2691,7 @@
       document.getElementById("btn-scroll-today").addEventListener("click", scrollToToday);
 
       // Inspector checkbox. Default unchecked and not written to localStorage.
+      // Checking it does not open the drawer until a task row is selected.
       document.getElementById("toggle-inspector").addEventListener("change", () => {
         syncInspectorToCheckbox();
         if (inspectorChecked()) renderInspector();
