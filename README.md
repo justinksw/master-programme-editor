@@ -2,4 +2,4 @@
 
 Browser-based programme / Gantt editor.
 
-**Status:** live. GitHub Pages is served from the `preview-direction-v3` branch, not from `main`.
+**Status:** preview branch `preview-inspector-excel`. GitHub Pages is served from `main`. This branch is not the live site.

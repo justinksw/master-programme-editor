@@ -70,12 +70,6 @@
       flex-wrap: wrap;
     }
 
-    /* Match original 1440 layout: action buttons sit on their own line, left, under the title.
-       The original title is long enough to wrap them; the generic title is shorter, so force the wrap. */
-    .toolbar > .toolbar-row:first-child > .controls-group {
-      flex-basis: 100%;
-    }
-
     .title-group {
       display: flex;
       align-items: center;
@@ -88,6 +82,23 @@
       font-weight: 600;
       letter-spacing: -0.01em;
       color: var(--text-primary);
+    }
+
+    /* PREVIEW_BADGE: this branch is not the live GitHub Pages site (Pages stays on main). */
+    .preview-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #7C2D12;
+      background: #FDBA74;
+      border: 1px solid #C2410C;
+      border-radius: 999px;
+      padding: 3px 10px;
+      line-height: 1.2;
+      white-space: nowrap;
     }
 
     .metrics-bar {
@@ -259,9 +270,9 @@
 
     .wbs-header-row, .wbs-row {
       display: grid;
-      grid-template-columns: 54px minmax(220px, 1fr) 84px 104px 104px 48px 66px 76px;
+      grid-template-columns: 54px minmax(220px, 1fr) 84px 104px 104px 48px;
       align-items: center;
-      min-width: 756px;
+      min-width: 614px;
       width: 100%;
       box-sizing: border-box;
     }
@@ -305,8 +316,6 @@
     .wbs-row.selected { background: var(--accent-soft); }
     .wbs-row.summary-row { background: #FAFAFC; font-weight: 600; }
     .wbs-row.summary-row.selected { background: var(--accent-soft); }
-    .wbs-row.critical { box-shadow: inset 3px 0 0 #DC2626; background: #FEF2F2; }
-    .wbs-row.critical.selected { background: #FDE8E8; }
     .wbs-row.row-dragging { opacity: 0.55; background: var(--accent-soft); cursor: grabbing; }
     .wbs-row.row-drop-target { box-shadow: inset 0 2px 0 var(--accent); }
 
@@ -390,8 +399,8 @@
       background: var(--bg-panel) !important;
     }
 
-    /* v3: left-list inline editors for ID, Task Name, Party, Pred, Status — same quiet look as Start/Finish */
-    .inline-text, .inline-status {
+    /* v3: left-list inline editors for ID, Task Name, Party — same quiet look as Start/Finish */
+    .inline-text {
       width: 100%;
       min-width: 0;
       border: 1px solid transparent !important;
@@ -401,39 +410,13 @@
       border-radius: 4px !important;
       box-shadow: none !important;
     }
-    .inline-text:hover, .inline-text:focus, .inline-status:hover, .inline-status:focus {
+    .inline-text:hover, .inline-text:focus {
       border-color: var(--border-strong) !important;
       background: var(--bg-panel) !important;
     }
     .inline-id { color: var(--text-secondary) !important; font-variant-numeric: tabular-nums; }
     .inline-party { color: var(--text-secondary) !important; }
-    .inline-preds { color: var(--text-secondary) !important; font-variant-numeric: tabular-nums; }
     .inline-text.task-name-text { font-size: 12.5px !important; text-overflow: ellipsis; }
-    .inline-status {
-      -webkit-appearance: none;
-      appearance: none;
-      font-size: 11px !important;
-      font-weight: 500;
-      padding: 1px 4px !important;
-      cursor: pointer;
-    }
-    .inline-status.status-Confirmed { color: #0F766E !important; background: rgba(15, 118, 110, 0.08) !important; }
-    .inline-status.status-CLASH { color: #DC2626 !important; background: rgba(220, 38, 38, 0.10) !important; font-weight: 600; }
-    .inline-status.status-MISSING { color: #DC2626 !important; background: rgba(220, 38, 38, 0.10) !important; font-weight: 600; }
-    .inline-status.status-Pending { color: #B45309 !important; background: rgba(180, 83, 9, 0.10) !important; }
-    .inline-status.status-TBC { color: #6E6E73 !important; background: rgba(110, 110, 115, 0.10) !important; }
-
-    .status-text {
-      font-size: 11px;
-      font-weight: 500;
-      padding: 1px 6px;
-      border-radius: 4px;
-    }
-    .status-Confirmed { color: #0F766E; background: rgba(15, 118, 110, 0.08); }
-    .status-CLASH { color: #DC2626; background: rgba(220, 38, 38, 0.10); font-weight: 600; }
-    .status-MISSING { color: #DC2626; background: rgba(220, 38, 38, 0.10); font-weight: 600; }
-    .status-Pending { color: #B45309; background: rgba(180, 83, 9, 0.10); }
-    .status-TBC { color: #6E6E73; background: rgba(110, 110, 115, 0.10); }
 
     /* Vertical Splitter */
     .splitter {
@@ -568,23 +551,6 @@
     }
     .gantt-row-bg.summary { background: rgba(245, 245, 247, 0.65); }
     .gantt-row-bg.selected { background: var(--accent-soft); }
-    .gantt-row-bg.critical { background: rgba(254, 242, 242, 0.9); }
-    .gantt-bar.critical, .gantt-summary.critical {
-      outline: 2px solid #DC2626;
-      outline-offset: 1px;
-    }
-    .gantt-milestone.critical {
-      box-shadow: 0 0 0 2px #DC2626;
-    }
-
-    /* SVG Dependency Layer */
-    .dep-svg {
-      position: absolute;
-      top: 0;
-      left: 0;
-      pointer-events: none;
-      z-index: 6;
-    }
 
     /* Gantt Bars */
     .gantt-bar {
@@ -662,7 +628,6 @@
       cursor: grab;
       user-select: none;
     }
-    .gantt-milestone.clash { background: var(--bar-clash); }
     .gantt-milestone:hover { box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.22); }
 
     /* Floating Drag Tooltip */
@@ -844,8 +809,8 @@
        readable beside the calendar icon. Phone-width rules above are unchanged. */
     @media (min-width: 861px) {
       .wbs-header-row, .wbs-row {
-        grid-template-columns: 54px minmax(220px, 1fr) 84px 116px 116px 48px 66px 76px;
-        min-width: 780px;
+        grid-template-columns: 54px minmax(220px, 1fr) 84px 116px 116px 48px;
+        min-width: 638px;
       }
     }
   </style>
@@ -857,10 +822,10 @@
       <div class="toolbar-row">
         <div class="title-group">
           <div class="app-title">Master Programme Editor</div>
+          <div class="preview-badge" id="preview-badge" title="Preview branch. GitHub Pages still serves main. This is not the live site.">PREVIEW · not the live site</div>
           <div class="metrics-bar tabular">
             <span class="metric-item">Tasks <span class="metric-val" id="metric-total">0</span></span>
-            <span class="metric-item">Clashes / Missing <span class="metric-val danger" id="metric-clashes">0</span></span>
-            <span class="metric-item">Target Handover <span class="metric-val" id="metric-handover">—</span></span>
+            <span class="metric-item">Final Date <span class="metric-val" id="metric-final">—</span></span>
           </div>
         </div>
         <div class="controls-group">
@@ -869,9 +834,9 @@
           <input type="file" id="file-import-xml" accept=".xml,.csv" style="display:none" />
           <button class="btn" id="btn-export-xml">Export MS Project .xml</button>
           <button class="btn" id="btn-export-csv">Export .csv</button>
+          <button class="btn" id="btn-export-xlsx" title="Download a real .xlsx Gantt workbook">Export Excel</button>
           <button class="btn" id="btn-auto-arrange-id" title="Renumber the left-list ID to 1, 2, 3… in the current row order (all rows, including filtered-out rows)">Auto-arrange ID</button>
           <button class="btn btn-danger" id="btn-reset">Reset</button>
-          <button class="btn" id="btn-toggle-inspector">Inspector</button>
         </div>
       </div>
 
@@ -881,24 +846,14 @@
           <select id="filter-party">
             <option value="ALL">All Parties</option>
           </select>
-          <select id="filter-status">
-            <option value="ALL">All Statuses</option>
-            <option value="CLASH_MISSING">Clashes &amp; Missing</option>
-            <option value="CLASH">CLASH</option>
-            <option value="MISSING">MISSING</option>
-            <option value="Pending">Pending</option>
-            <option value="TBC">TBC</option>
-            <option value="Confirmed">Confirmed</option>
-          </select>
-          <label class="toggle-label" title="Moving or resizing a task automatically shifts Finish-to-Start successors and rolls up Summary dates">
-            <input type="checkbox" id="toggle-cascade" />
-            Auto-Cascade FS
+          <label class="toggle-label" title="When checked, selecting a row opens the Task Inspector. Not remembered after reload.">
+            <input type="checkbox" id="toggle-inspector" />
+            Inspector
           </label>
         </div>
 
         <div class="controls-group">
           <button class="btn" id="btn-scroll-today">Today</button>
-          <button class="btn" id="btn-critical-path" title="Highlight the longest Finish-to-Start path">Critical Path</button>
           <div class="segmented" id="zoom-control">
             <button data-zoom="week">Week</button>
             <button data-zoom="month" class="active">Month</button>
@@ -920,8 +875,6 @@
             <div class="wbs-header-cell" data-sort="start">Start<span class="sort-ind" data-sort-ind="start"></span></div>
             <div class="wbs-header-cell" data-sort="finish">Finish<span class="sort-ind" data-sort-ind="finish"></span></div>
             <div class="wbs-header-cell" data-sort="days" style="justify-content:flex-end;">Days<span class="sort-ind" data-sort-ind="days"></span></div>
-            <div class="wbs-header-cell" data-sort="preds">Pred<span class="sort-ind" data-sort-ind="preds"></span></div>
-            <div class="wbs-header-cell" data-sort="status">Status<span class="sort-ind" data-sort-ind="status"></span></div>
           </div>
         </div>
         <div class="wbs-table-scroll" id="wbs-scroll">
@@ -942,7 +895,6 @@
             </div>
             <div class="gantt-body" id="gantt-body">
               <div id="gantt-grid-layer"></div>
-              <svg class="dep-svg" id="dep-svg"></svg>
               <div id="gantt-bars-layer"></div>
               <div class="today-line" id="today-line"></div>
             </div>
@@ -1033,17 +985,13 @@
     let collapsedSet = new Set();
     let selectedUid = null;
     let currentZoom = "month";
-    let autoCascade = false;
     let searchQuery = "";
     let partyFilter = "ALL";
-    let statusFilter = "ALL";
     let timelineStart = null;
     let timelineEnd = null;
     let visibleTasks = [];
     let sortKey = null;
     let sortDir = 1;
-    let criticalUids = new Set();
-    let criticalActive = false;
 
     function parseDate(str) {
       if (!str) return new Date(2026, 0, 1);
@@ -1108,7 +1056,9 @@
     }
 
     // =========================================================================
-    // 3. SCHEDULING ENGINE: AUTO-CASCADE FS & SUMMARY ROLL-UP
+    // 3. SCHEDULING ENGINE: SUMMARY ROLL-UP
+    // Predecessor links stay on the task records (CSV, XML, localStorage) but are
+    // not shown and do not shift successors.
     // =========================================================================
     function recalculateSummaries() {
       // Bottom-up roll-up based on outline level hierarchy
@@ -1130,56 +1080,17 @@
       }
     }
 
-    function cascadeFrom(changedUid) {
-      if (!autoCascade) {
-        recalculateSummaries();
-        return;
-      }
-      const byUid = new Map(tasks.map(t => [t.uid, t]));
-      const queue = [changedUid];
-      const visitedGuard = new Map();
-
-      while (queue.length > 0) {
-        const predUid = queue.shift();
-        const pred = byUid.get(predUid);
-        if (!pred) continue;
-
-        for (const t of tasks) {
-          if (t.type === "Summary") continue;
-          if (t.preds && t.preds.includes(predUid)) {
-            const count = visitedGuard.get(t.uid) || 0;
-            if (count > 20) continue; // cycle guard
-            visitedGuard.set(t.uid, count + 1);
-
-            const requiredStart = pred.type === "Milestone" ? pred.finish : addDays(pred.finish, 1);
-            if (t.start < requiredStart) {
-              const dur = taskDurationDays(t);
-              t.start = requiredStart;
-              t.finish = t.type === "Milestone" ? requiredStart : addDays(requiredStart, dur - 1);
-              queue.push(t.uid);
-            }
-          }
-        }
-      }
-      recalculateSummaries();
-    }
-
     // =========================================================================
     // 4. FILTERING & VISIBILITY
     // =========================================================================
     function computeVisibleTasks() {
       const q = searchQuery.trim().toLowerCase();
-      const hasFilter = q !== "" || partyFilter !== "ALL" || statusFilter !== "ALL";
+      const hasFilter = q !== "" || partyFilter !== "ALL";
 
       if (hasFilter) {
         // When filtering, show matching tasks directly (ignore collapse)
         return tasks.filter(t => {
           if (partyFilter !== "ALL" && t.party !== partyFilter) return false;
-          if (statusFilter === "CLASH_MISSING") {
-            if (t.status !== "CLASH" && t.status !== "MISSING") return false;
-          } else if (statusFilter !== "ALL" && t.status !== statusFilter) {
-            return false;
-          }
           if (q) {
             const hay = `${t.uid} ${t.r5_id} ${t.name} ${t.party} ${t.notes}`.toLowerCase();
             if (!hay.includes(q)) return false;
@@ -1222,7 +1133,7 @@
     }
 
     // =========================================================================
-    // 5. RENDERING: METRICS, FILTERS, WBS TABLE, GANTT & SVG ARROWS
+    // 5. RENDERING: METRICS, FILTERS, WBS TABLE, GANTT
     // =========================================================================
     function populatePartyDropdown() {
       const sel = document.getElementById("filter-party");
@@ -1235,15 +1146,15 @@
 
     function updateMetrics() {
       document.getElementById("metric-total").textContent = tasks.length;
-      const clashes = tasks.filter(t => t.status === "CLASH" || t.status === "MISSING").length;
-      document.getElementById("metric-clashes").textContent = clashes;
-      // v2: no fallback to the last task's finish — show "—" when no task is a handover
-      const handover = tasks.find(t => t.name.toLowerCase().includes("handover"));
-      document.getElementById("metric-handover").textContent = handover && handover.finish ? handover.finish : "—";
+      // Final Date is the latest Finish among tasks (the last day of the programme).
+      let latest = "";
+      for (const t of tasks) {
+        if (t.finish && t.finish > latest) latest = t.finish;
+      }
+      document.getElementById("metric-final").textContent = latest || "—";
     }
 
     function getBarColor(t) {
-      if (t.status === "CLASH" || t.status === "MISSING") return "var(--bar-clash)";
       if (t.type === "Summary") return "var(--bar-summary)";
       if (t.type === "Milestone") return "var(--bar-milestone)";
       if ((t.party || "").startsWith("E&M") || (t.party || "").startsWith("FSD")) return "var(--bar-em)";
@@ -1303,8 +1214,6 @@
         const d = taskDurationDays(t);
         return d === null ? -1 : d;
       }
-      if (key === "preds") return (t.preds || []).join(",");
-      if (key === "status") return (t.status || "").toLowerCase();
       return "";
     }
 
@@ -1329,13 +1238,12 @@
 
       visibleTasks.forEach(t => {
         const row = document.createElement("div");
-        row.className = `wbs-row${t.type === "Summary" ? " summary-row" : ""}${t.uid === selectedUid ? " selected" : ""}${criticalUids.has(t.uid) ? " critical" : ""}`;
+        row.className = `wbs-row${t.type === "Summary" ? " summary-row" : ""}${t.uid === selectedUid ? " selected" : ""}`;
         row.dataset.uid = t.uid;
 
         const indentPx = Math.max(0, (t.level - 1) * 14);
         const isCollapsed = collapsedSet.has(t.uid);
         const dur = taskDurationDays(t);
-        const predsStr = (t.preds || []).join(", ");
 
         row.innerHTML = `
           <div class="wbs-cell tabular"><input type="text" inputmode="numeric" class="inline-text inline-id" data-field="uid" data-uid="${t.uid}" value="${escapeHtml(t.uid)}" title="ID ${escapeHtml(t.uid)}" /></div>
@@ -1369,12 +1277,6 @@
               : `<input type="number" min="1" class="inline-num" data-field="dur" data-uid="${t.uid}" value="${dur}" />`
             }
           </div>
-          <div class="wbs-cell tabular"><input type="text" class="inline-text inline-preds" data-field="preds" data-uid="${t.uid}" value="${escapeHtml(predsStr)}" title="${escapeHtml(predsStr)}" placeholder="" /></div>
-          <div class="wbs-cell">
-            <select class="inline-status${t.status ? ` status-${escapeHtml(t.status)}` : ""}" data-field="status" data-uid="${t.uid}" title="Status">
-              ${statusOptionsHtml(t.status)}
-            </select>
-          </div>
         `;
 
         row.addEventListener("click", (e) => {
@@ -1399,19 +1301,18 @@
               });
               renderInspector();
             }
-            // v3: every left-list cell is now an editor, so open the Inspector here too,
-            // as a plain row click (selectTask(uid, true)) did before.
-            document.getElementById("inspector").classList.remove("collapsed");
+            // The Inspector opens only while its checkbox is checked.
+            syncInspectorToCheckbox();
             return;
           }
-          selectTask(t.uid, true);
+          selectTask(t.uid);
         });
 
         row.addEventListener("mousedown", (e) => {
           if (e.button !== 0) return;
           const ctl = e.target.closest("input, button, select, textarea, a");
           if (ctl) {
-            // v3: the left-list text editors (ID, Task Name, Party, Days, Pred) now cover most of
+            // v3: the left-list text editors (ID, Task Name, Party, Days) now cover most of
             // the row. Allow a row drag to start from one of them only if it was not already
             // focused, so dragging inside an editor that is being edited still selects text.
             const fromTextEditor = ctl.matches("input.inline-text, input.inline-num");
@@ -1427,7 +1328,7 @@
       container.appendChild(frag);
 
       // Attach inline input handlers
-      container.querySelectorAll(".inline-date, .inline-num, .inline-text, .inline-status").forEach(inp => {
+      container.querySelectorAll(".inline-date, .inline-num, .inline-text").forEach(inp => {
         if (inp.matches(".inline-text, .inline-num")) {
           // Enter commits (blur fires "change"); Escape reverts to the value when editing began.
           inp.addEventListener("keydown", (e) => {
@@ -1453,19 +1354,19 @@
             } else {
               t.finish = t.type === "Milestone" ? t.start : addDays(t.start, dur - 1);
             }
-            cascadeFrom(t.uid);
+            recalculateSummaries();
             saveState();
             refreshAfterInlineEdit(e.target);
           } else if (field === "finish" && e.target.value) {
             t.finish = e.target.value < t.start ? t.start : e.target.value;
             if (t.type === "Milestone") t.start = t.finish;
-            cascadeFrom(t.uid);
+            recalculateSummaries();
             saveState();
             refreshAfterInlineEdit(e.target);
           } else if (field === "dur") {
             const d = Math.max(1, parseInt(e.target.value, 10) || 1);
             t.finish = addDays(t.start, d - 1);
-            cascadeFrom(t.uid);
+            recalculateSummaries();
             saveState();
             refreshAfterInlineEdit(e.target); // v3: keep the Days editor alive (was renderAll)
           } else if (field === "name") {
@@ -1475,15 +1376,6 @@
           } else if (field === "party") {
             t.party = e.target.value.trim() || "Joint"; // same rule as the Inspector
             populatePartyDropdown();
-            saveState();
-            refreshAfterInlineEdit(e.target);
-          } else if (field === "status") {
-            t.status = e.target.value;
-            saveState();
-            refreshAfterInlineEdit(e.target);
-          } else if (field === "preds") {
-            t.preds = parsePredInput(e.target.value, t.uid); // same rule as the Inspector
-            cascadeFrom(t.uid);
             saveState();
             refreshAfterInlineEdit(e.target);
           } else if (field === "uid") {
@@ -1507,18 +1399,10 @@
       });
     }
 
-    // v3: Predecessors are comma-separated UIDs; unknown UIDs and the row itself are dropped
-    // (same rule as the Inspector's Predecessors field).
-    function parsePredInput(raw, selfUid) {
-      return String(raw || "")
-        .split(",")
-        .map(x => parseInt(x.trim(), 10))
-        .filter(n => !isNaN(n) && n !== selfUid && tasks.some(x => x.uid === n));
-    }
-
-    // v3: the left-list ID column shows t.uid. Renaming it moves every predecessor reference
-    // to the new uid, keeps the selection / collapsed state / critical highlight on the row,
-    // and keeps the separate CSV "ID" (r5_id) aligned only when it equalled the old uid.
+    // v3: the left-list ID column shows t.uid. Renaming it moves every stored predecessor
+    // reference to the new uid (predecessors are kept in the data, not shown), keeps the
+    // selection / collapsed state on the row, and keeps the separate CSV "ID" (r5_id)
+    // aligned only when it equalled the old uid.
     function renameTaskUid(t, newUid) {
       const oldUid = t.uid;
       t.uid = newUid;
@@ -1528,21 +1412,11 @@
       });
       if (selectedUid === oldUid) selectedUid = newUid;
       if (collapsedSet.has(oldUid)) { collapsedSet.delete(oldUid); collapsedSet.add(newUid); }
-      if (criticalUids.has(oldUid)) { criticalUids.delete(oldUid); criticalUids.add(newUid); }
       document.querySelectorAll("#wbs-rows .wbs-row").forEach(row => {
         if (Number(row.dataset.uid) !== oldUid) return;
         row.dataset.uid = String(newUid);
         row.querySelectorAll("[data-uid]").forEach(el => { el.dataset.uid = String(newUid); });
       });
-    }
-
-    const STATUS_CHOICES = ["", "Confirmed", "CLASH", "MISSING", "Pending", "TBC"];
-    function statusOptionsHtml(current) {
-      const cur = current || "";
-      const opts = STATUS_CHOICES.map(v =>
-        `<option value="${escapeHtml(v)}" ${v === cur ? "selected" : ""}>${v === "" ? "—" : escapeHtml(v)}</option>`);
-      if (!STATUS_CHOICES.includes(cur)) opts.push(`<option value="${escapeHtml(cur)}" selected>${escapeHtml(cur)}</option>`);
-      return opts.join("");
     }
 
     // v3: Chromium fires "change" on a date input after each completed segment while the
@@ -1584,7 +1458,7 @@
           const span = cells[5].querySelector("span");
           if (span && span.textContent !== durText) span.textContent = durText;
         }
-        // v3: ID, Task Name, Party, Pred, Status. Skip the editor being edited only while it
+        // v3: ID, Task Name, Party. Skip the editor being edited only while it
         // still has focus; after Enter / leaving it, show the stored (normalised) value.
         const keepEditing = (el) => el === editedInput && document.activeElement === el;
         const setVal = (el, v) => { if (el && !keepEditing(el) && el.value !== v) el.value = v; };
@@ -1593,20 +1467,6 @@
         setVal(nameInp, t.name || "");
         if (nameInp) nameInp.title = t.name || "";
         setVal(cells[2].querySelector("input.inline-party"), t.party || "");
-        const predInp = cells[6].querySelector("input.inline-preds");
-        const predsStr = (t.preds || []).join(", ");
-        setVal(predInp, predsStr);
-        if (predInp) predInp.title = predsStr;
-        const stSel = cells[7].querySelector("select.inline-status");
-        if (stSel) {
-          const st = t.status || "";
-          if (stSel !== editedInput && stSel.value !== st) {
-            if (![...stSel.options].some(o => o.value === st)) stSel.insertAdjacentHTML("beforeend", `<option value="${escapeHtml(st)}">${escapeHtml(st)}</option>`);
-            stSel.value = st;
-          }
-          STATUS_CHOICES.forEach(v => { if (v) stSel.classList.toggle(`status-${v}`, v === st); });
-          if (st && !STATUS_CHOICES.includes(st)) stSel.classList.add(`status-${st}`);
-        }
       });
     }
 
@@ -1784,12 +1644,11 @@
       // 2. Render Rows & Bars
       const barsLayer = document.getElementById("gantt-bars-layer");
       barsLayer.innerHTML = "";
-      const rowPosByUid = new Map();
 
       visibleTasks.forEach((t, idx) => {
         const y = idx * ROW_H;
         const rowBg = document.createElement("div");
-        rowBg.className = `gantt-row-bg${t.type === "Summary" ? " summary" : ""}${t.uid === selectedUid ? " selected" : ""}${criticalUids.has(t.uid) ? " critical" : ""}`;
+        rowBg.className = `gantt-row-bg${t.type === "Summary" ? " summary" : ""}${t.uid === selectedUid ? " selected" : ""}`;
         rowBg.style.top = y + "px";
         barsLayer.appendChild(rowBg);
 
@@ -1802,28 +1661,21 @@
         const durDays = taskDurationDays(t);
         const barW = t.type === "Milestone" ? 12 : Math.max(8, durDays * pxPerDay);
 
-        rowPosByUid.set(t.uid, {
-          idx,
-          yCenter: y + ROW_H / 2,
-          left: startX,
-          right: t.type === "Milestone" ? startX + 6 : startX + barW
-        });
-
         if (t.type === "Summary") {
           const sumEl = document.createElement("div");
-          sumEl.className = `gantt-summary${criticalUids.has(t.uid) ? " critical" : ""}`;
+          sumEl.className = "gantt-summary";
           sumEl.style.left = startX + "px";
           sumEl.style.top = (y + 11) + "px";
           sumEl.style.width = barW + "px";
           barsLayer.appendChild(sumEl);
         } else if (t.type === "Milestone") {
           const msEl = document.createElement("div");
-          msEl.className = `gantt-milestone${(t.status === "CLASH" || t.status === "MISSING") ? " clash" : ""}${criticalUids.has(t.uid) ? " critical" : ""}`;
+          msEl.className = "gantt-milestone";
           msEl.style.left = (startX - 6) + "px";
           msEl.style.top = (y + (ROW_H - 12) / 2) + "px";
           msEl.title = `${t.name} (${t.start})`;
           msEl.addEventListener("mousedown", (e) => startBarDrag(e, t, "move"));
-          msEl.addEventListener("click", () => selectTask(t.uid, true));
+          msEl.addEventListener("click", () => selectTask(t.uid));
           barsLayer.appendChild(msEl);
 
           const lbl = document.createElement("div");
@@ -1834,7 +1686,7 @@
           barsLayer.appendChild(lbl);
         } else {
           const barEl = document.createElement("div");
-          barEl.className = `gantt-bar${criticalUids.has(t.uid) ? " critical" : ""}`;
+          barEl.className = "gantt-bar";
           barEl.style.left = startX + "px";
           barEl.style.top = (y + 8) + "px";
           barEl.style.width = barW + "px";
@@ -1856,48 +1708,10 @@
             if (e.target.classList.contains("resize-handle")) return;
             startBarDrag(e, t, "move");
           });
-          barEl.addEventListener("click", () => selectTask(t.uid, true));
+          barEl.addEventListener("click", () => selectTask(t.uid));
           barsLayer.appendChild(barEl);
         }
       });
-
-      // 3. Render SVG Dependency Arrows (Finish-to-Start)
-      const svg = document.getElementById("dep-svg");
-      svg.setAttribute("width", totalWidth);
-      svg.setAttribute("height", totalHeight);
-      let paths = `<defs>
-        <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-          <path d="M 0 1 L 8 4 L 0 7 z" fill="#94A3B8" />
-        </marker>
-      </defs>`;
-
-      visibleTasks.forEach(t => {
-        if (!t.preds || t.preds.length === 0) return;
-        const toPos = rowPosByUid.get(t.uid);
-        if (!toPos) return;
-
-        t.preds.forEach(pUid => {
-          const fromPos = rowPosByUid.get(pUid);
-          if (!fromPos) return;
-
-          const x1 = fromPos.right;
-          const y1 = fromPos.yCenter;
-          const x2 = toPos.left;
-          const y2 = toPos.yCenter;
-          const stub = 8;
-
-          let d = "";
-          if (x2 >= x1 + stub) {
-            const midX = x1 + stub;
-            d = `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
-          } else {
-            const midY = y1 < y2 ? y2 - ROW_H / 2 : y2 + ROW_H / 2;
-            d = `M ${x1} ${y1} L ${x1 + stub} ${y1} L ${x1 + stub} ${midY} L ${x2 - stub} ${midY} L ${x2 - stub} ${y2} L ${x2} ${y2}`;
-          }
-          paths += `<path d="${d}" fill="none" stroke="#94A3B8" stroke-width="1.2" marker-end="url(#arrow)" />`;
-        });
-      });
-      svg.innerHTML = paths;
     }
 
     // =========================================================================
@@ -1948,7 +1762,7 @@
         window.removeEventListener("mouseup", onUp);
         tooltip.style.display = "none";
         if (lastDelta !== 0) {
-          cascadeFrom(task.uid);
+          recalculateSummaries();
           saveState();
           renderAll();
           showToast(`Updated "${task.name}" (${task.start} → ${task.finish})`);
@@ -1962,11 +1776,20 @@
     // =========================================================================
     // 7. RIGHT INSPECTOR DRAWER
     // =========================================================================
-    function selectTask(uid, openDrawer = false) {
+    function inspectorChecked() {
+      const el = document.getElementById("toggle-inspector");
+      return !!(el && el.checked);
+    }
+
+    // Checkbox and drawer stay in sync. The checkbox is not stored, so a reload starts unchecked.
+    function syncInspectorToCheckbox() {
+      const open = inspectorChecked();
+      document.getElementById("inspector").classList.toggle("collapsed", !open);
+    }
+
+    function selectTask(uid) {
       selectedUid = uid;
-      if (openDrawer) {
-        document.getElementById("inspector").classList.remove("collapsed");
-      }
+      syncInspectorToCheckbox();
       renderWbsTable();
       renderGantt();
       renderInspector();
@@ -1985,8 +1808,8 @@
       footer.style.display = "flex";
       document.getElementById("insp-uid-label").textContent = `ID ${t.uid}`;
 
-      // v3: the left task list edits ID, Task Name, Party, Days, Pred, Status, Start and Finish
-      // directly, so the Inspector keeps only Notes (plus Delete Task and the ID label in the footer).
+      // The left list edits ID, Task Name, Party, Days, Start and Finish directly,
+      // so the Inspector keeps only Notes (plus Delete Task and the ID label in the footer).
       body.innerHTML = `
         <div class="field-group">
           <label class="field-label">Review Notes &amp; Annotations</label>
@@ -2010,8 +1833,9 @@
     // collapsed summary). Rows are not reordered. Every predecessor reference is remapped
     // old uid → new uid, and the separate CSV "ID" (r5_id) follows only when it equalled the
     // old uid. The mapping is applied in one pass, so a new uid that equals another row's old
-    // uid cannot be confused. Selection, collapsed state and critical highlight stay on the
-    // same rows. Sequential 1..n cannot create duplicate IDs.
+    // uid cannot be confused. Selection and collapsed state stay on the same rows.
+    // Sequential 1..n cannot create duplicate IDs. Stored predecessor links are remapped
+    // with the IDs even though predecessors are not shown.
     function autoArrangeIds() {
       if (tasks.length === 0) {
         showToast("No tasks to renumber");
@@ -2034,7 +1858,6 @@
       });
       if (selectedUid !== null) selectedUid = mapUid(selectedUid);
       collapsedSet = new Set(Array.from(collapsedSet, mapUid));
-      criticalUids = new Set(Array.from(criticalUids, mapUid));
       tasks.forEach((t, i) => { t.uid = i + 1; });
 
       saveState();
@@ -2321,8 +2144,429 @@
       return true;
     }
 
+    // =========================================================================
+    // 8c. EXCEL (.xlsx) EXPORT — real workbook, no CDN. Layout follows the
+    // sample "Programme & Gantt" sheet: 3 header rows, A–G merged down those
+    // rows, weekly Monday columns, Days formula, party colours on the timeline.
+    // Column D (Type) is kept visible. The sample file hides it (hidden="1");
+    // that flag is not copied, so the exported Type can be seen.
+    // Timeline colour is a direct cell fill (the sample uses conditional
+    // formatting with the same party colours and the same overlap test).
+    // =========================================================================
+    const XLSX_PARTIES = [
+      ["EMSTF (AC)", "FF2B6CB0"],
+      ["EMSTF (EL)", "FFD69E2E"],
+      ["EMSTF (FS)", "FFC53030"],
+      ["EMSTF (BS-Co)", "FF5A67D8"],
+      ["EMSTF (ISPL)", "FF4C51BF"],
+      ["EMSTF (HKO)", "FF6B46C1"],
+      ["HA", "FF2F855A"],
+      ["TMC", "FF319795"],
+      ["EMSTF / HA", "FF1B365D"]
+    ];
+
+    function xlsxColLetter(n) {
+      let s = "";
+      let x = n;
+      while (x > 0) {
+        const m = (x - 1) % 26;
+        s = String.fromCharCode(65 + m) + s;
+        x = Math.floor((x - 1) / 26);
+      }
+      return s;
+    }
+
+    function xlsxXmlText(s) {
+      return String(s ?? "")
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function excelSerial(iso) {
+      const d = parseDate(iso);
+      const epoch = new Date(1899, 11, 30);
+      return Math.round((d.getTime() - epoch.getTime()) / 86400000);
+    }
+
+    function mondayOnOrBefore(iso) {
+      const d = parseDate(iso);
+      const day = d.getDay();
+      d.setDate(d.getDate() + (day === 0 ? -6 : 1 - day));
+      return fmtDate(d);
+    }
+
+    // Nearest Summary ancestor by outline level. A top-level Summary, or a row
+    // with no Summary parent, has a blank Workstream. The row's own name is never used.
+    function workstreamName(index) {
+      const parentOf = (i) => {
+        const level = tasks[i].level || 1;
+        for (let j = i - 1; j >= 0; j--) {
+          if ((tasks[j].level || 1) < level) return j;
+        }
+        return -1;
+      };
+      let p = parentOf(index);
+      while (p >= 0) {
+        if (tasks[p].type === "Summary") return tasks[p].name || "";
+        p = parentOf(p);
+      }
+      return "";
+    }
+
+    function programmeWeekMondays() {
+      let minStart = "";
+      let maxFinish = "";
+      for (const t of tasks) {
+        if (t.start && (!minStart || t.start < minStart)) minStart = t.start;
+        if (t.finish && (!maxFinish || t.finish > maxFinish)) maxFinish = t.finish;
+      }
+      if (!minStart && !maxFinish) return [];
+      let rangeStart = minStart || maxFinish;
+      let rangeEnd = maxFinish || minStart;
+      if (rangeEnd < rangeStart) {
+        const swap = rangeStart;
+        rangeStart = rangeEnd;
+        rangeEnd = swap;
+      }
+      const last = mondayOnOrBefore(rangeEnd);
+      const weeks = [];
+      let cur = mondayOnOrBefore(rangeStart);
+      const cap = 16384 - 7;
+      while (cur <= last && weeks.length < cap) {
+        weeks.push(cur);
+        cur = addDays(cur, 7);
+      }
+      return weeks;
+    }
+
+    function xlsxStylesXml() {
+      const fills = [
+        `<fill><patternFill patternType="none"/></fill>`,
+        `<fill><patternFill patternType="gray125"/></fill>`,
+        `<fill><patternFill patternType="solid"><fgColor rgb="FFD9D9D9"/><bgColor indexed="64"/></patternFill></fill>`
+      ].concat(XLSX_PARTIES.map(([, rgb]) =>
+        `<fill><patternFill patternType="solid"><fgColor rgb="${rgb}"/></patternFill></fill>`));
+      const xf = (o) => {
+        const numFmtId = o.numFmtId || 0;
+        const fontId = o.fontId || 0;
+        const fillId = o.fillId || 0;
+        const borderId = o.borderId || 0;
+        let tag = `<xf numFmtId="${numFmtId}" fontId="${fontId}" fillId="${fillId}" borderId="${borderId}" xfId="0"`;
+        if (o.numFmtId) tag += ` applyNumberFormat="1"`;
+        if (fontId) tag += ` applyFont="1"`;
+        if (fillId) tag += ` applyFill="1"`;
+        if (borderId) tag += ` applyBorder="1"`;
+        if (o.align || o.wrap) {
+          tag += ` applyAlignment="1"><alignment${o.align ? ` horizontal="${o.align}"` : ""} vertical="center"${o.wrap ? ` wrapText="1"` : ""}/></xf>`;
+        } else {
+          tag += `/>`;
+        }
+        return tag;
+      };
+      const xfs = [
+        xf({}),
+        xf({ fontId: 1, fillId: 2, borderId: 1, align: "left", wrap: true }),
+        xf({ fontId: 1, fillId: 2, borderId: 1, align: "center", wrap: true }),
+        xf({ fontId: 2, fillId: 2, borderId: 1, align: "center" }),
+        xf({ numFmtId: 164, fontId: 3, fillId: 2, borderId: 1, align: "center" }),
+        xf({ fontId: 4, borderId: 1, align: "left", wrap: true }),
+        xf({ fontId: 5, borderId: 1, align: "left", wrap: true }),
+        xf({ fontId: 4, borderId: 1, align: "center" }),
+        xf({ numFmtId: 15, fontId: 4, borderId: 1, align: "center" }),
+        xf({ numFmtId: 3, fontId: 4, borderId: 1, align: "right" }),
+        xf({ fontId: 3, borderId: 1 })
+      ];
+      XLSX_PARTIES.forEach((_, i) => {
+        xfs.push(xf({ fontId: 3, fillId: 3 + i, borderId: 1 }));
+      });
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm"/></numFmts>
+<fonts count="6">
+<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>
+<font><b/><sz val="9.5"/><name val="Calibri"/><family val="2"/></font>
+<font><b/><sz val="8"/><name val="Calibri"/><family val="2"/></font>
+<font><sz val="8"/><name val="Calibri"/><family val="2"/></font>
+<font><sz val="9"/><name val="Calibri"/><family val="2"/></font>
+<font><b/><sz val="9"/><name val="Calibri"/><family val="2"/></font>
+</fonts>
+<fills count="${fills.length}">${fills.join("")}</fills>
+<borders count="2">
+<border><left/><right/><top/><bottom/><diagonal/></border>
+<border>
+<left style="thin"><color rgb="FFBCCCDC"/></left>
+<right style="thin"><color rgb="FFBCCCDC"/></right>
+<top style="thin"><color rgb="FFBCCCDC"/></top>
+<bottom style="thin"><color rgb="FFBCCCDC"/></bottom>
+<diagonal/>
+</border>
+</borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="${xfs.length}">${xfs.join("")}</cellXfs>
+</styleSheet>`;
+    }
+
+    function xlsxSheetXml(weeks) {
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const lastCol = 7 + weeks.length;
+      const lastRow = Math.max(3, 3 + tasks.length);
+      const merges = ["A1:A3", "B1:B3", "C1:C3", "D1:D3", "E1:E3", "F1:F3", "G1:G3"];
+      const monthSpans = [];
+      for (let i = 0; i < weeks.length; i++) {
+        const d = parseDate(weeks[i]);
+        const key = d.getFullYear() * 12 + d.getMonth();
+        const label = `${months[d.getMonth()]} ${d.getFullYear()}`;
+        if (!monthSpans.length || monthSpans[monthSpans.length - 1].key !== key) {
+          monthSpans.push({ key, label, start: i, end: i });
+        } else {
+          monthSpans[monthSpans.length - 1].end = i;
+        }
+      }
+      monthSpans.forEach(span => {
+        if (span.end > span.start) {
+          merges.push(`${xlsxColLetter(8 + span.start)}1:${xlsxColLetter(8 + span.end)}1`);
+        }
+      });
+
+      const partyStyle = new Map(XLSX_PARTIES.map((p, i) => [p[0], 11 + i]));
+      const headerLabels = ["Workstream", "Activity Description", "Action By", "Type", "Start Date", "End Date", "Days"];
+      const headerStyle = [1, 1, 2, 2, 2, 2, 2];
+      const cellStr = (ref, style, text) => {
+        const raw = String(text ?? "");
+        const space = /^\s|\s$|\n/.test(raw) ? ` xml:space="preserve"` : "";
+        return `<c r="${ref}" s="${style}" t="inlineStr"><is><t${space}>${xlsxXmlText(raw)}</t></is></c>`;
+      };
+      const cellNum = (ref, style, num) => `<c r="${ref}" s="${style}"><v>${num}</v></c>`;
+      const cellBlank = (ref, style) => `<c r="${ref}" s="${style}"/>`;
+
+      const rows = [];
+      const pushRow = (r, ht, cells) => {
+        rows.push(`<row r="${r}" ht="${ht}" customHeight="1">${cells.join("")}</row>`);
+      };
+
+      const row1 = [];
+      const row2 = [];
+      const row3 = [];
+      for (let c = 1; c <= 7; c++) {
+        const col = xlsxColLetter(c);
+        row1.push(cellStr(`${col}1`, headerStyle[c - 1], headerLabels[c - 1]));
+        row2.push(cellBlank(`${col}2`, headerStyle[c - 1]));
+        row3.push(cellBlank(`${col}3`, headerStyle[c - 1]));
+      }
+      const monthAt = new Map();
+      monthSpans.forEach(span => monthAt.set(span.start, span.label));
+      weeks.forEach((monday, i) => {
+        const col = xlsxColLetter(8 + i);
+        row1.push(monthAt.has(i) ? cellStr(`${col}1`, 2, monthAt.get(i)) : cellBlank(`${col}1`, 2));
+        row2.push(cellStr(`${col}2`, 3, `W${i + 1}`));
+        row3.push(cellNum(`${col}3`, 4, excelSerial(monday)));
+      });
+      pushRow(1, 18.75, row1);
+      pushRow(2, 16.5, row2);
+      pushRow(3, 24, row3);
+
+      tasks.forEach((t, i) => {
+        const r = 4 + i;
+        const cells = [];
+        cells.push(cellStr(`A${r}`, 5, workstreamName(i)));
+        cells.push(cellStr(`B${r}`, t.type === "Milestone" ? 6 : 5, t.name || ""));
+        cells.push(cellStr(`C${r}`, 7, t.party || ""));
+        cells.push(cellStr(`D${r}`, 7, t.type || ""));
+        if (t.start) cells.push(cellNum(`E${r}`, 8, excelSerial(t.start)));
+        else cells.push(cellBlank(`E${r}`, 8));
+        if (t.finish) cells.push(cellNum(`F${r}`, 8, excelSerial(t.finish)));
+        else cells.push(cellBlank(`F${r}`, 8));
+        let cached = "";
+        if (t.start && t.finish) cached = `<v>${excelSerial(t.finish) - excelSerial(t.start) + 1}</v>`;
+        cells.push(`<c r="G${r}" s="9"><f>IF(AND(ISNUMBER(E${r}),ISNUMBER(F${r})),F${r}-E${r}+1,"")</f>${cached}</c>`);
+        weeks.forEach((monday, w) => {
+          const col = xlsxColLetter(8 + w);
+          const weekEnd = addDays(monday, 6);
+          const overlaps = t.start && t.finish && t.start <= weekEnd && t.finish >= monday;
+          const style = overlaps && partyStyle.has(t.party) ? partyStyle.get(t.party) : 10;
+          cells.push(cellBlank(`${col}${r}`, style));
+        });
+        pushRow(r, 21.75, cells);
+      });
+
+      const colXml = [
+        `<col min="1" max="1" width="22" customWidth="1"/>`,
+        `<col min="2" max="2" width="38" customWidth="1"/>`,
+        `<col min="3" max="3" width="14" customWidth="1"/>`,
+        `<col min="4" max="4" width="11" customWidth="1"/>`,
+        `<col min="5" max="6" width="11" customWidth="1"/>`,
+        `<col min="7" max="7" width="7" customWidth="1"/>`
+      ];
+      if (weeks.length) {
+        colXml.push(`<col min="8" max="${lastCol}" width="5.54296875" customWidth="1"/>`);
+      }
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+<dimension ref="A1:${xlsxColLetter(lastCol)}${lastRow}"/>
+<sheetViews><sheetView workbookViewId="0"/></sheetViews>
+<sheetFormatPr defaultRowHeight="15"/>
+<cols>${colXml.join("")}</cols>
+<sheetData>${rows.join("")}</sheetData>
+<mergeCells count="${merges.length}">${merges.map(ref => `<mergeCell ref="${ref}"/>`).join("")}</mergeCells>
+<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>
+<pageSetup paperSize="8" orientation="landscape" fitToWidth="1" fitToHeight="1" horizontalDpi="300" verticalDpi="300"/>
+</worksheet>`;
+    }
+
+    const CRC32_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        table[n] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function crc32Bytes(bytes) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function buildZipStore(files) {
+      const encoder = new TextEncoder();
+      const now = new Date();
+      const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+      const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+      const parts = [];
+      const central = [];
+      let offset = 0;
+      files.forEach(file => {
+        const name = encoder.encode(file.name);
+        const data = file.data;
+        const crc = crc32Bytes(data);
+        const local = new DataView(new ArrayBuffer(30));
+        local.setUint32(0, 0x04034b50, true);
+        local.setUint16(4, 20, true);
+        local.setUint16(6, 0, true);
+        local.setUint16(8, 0, true);
+        local.setUint16(10, time, true);
+        local.setUint16(12, date, true);
+        local.setUint32(14, crc, true);
+        local.setUint32(18, data.length, true);
+        local.setUint32(22, data.length, true);
+        local.setUint16(26, name.length, true);
+        local.setUint16(28, 0, true);
+        const localBytes = new Uint8Array(local.buffer);
+        parts.push(localBytes, name, data);
+        const cen = new DataView(new ArrayBuffer(46));
+        cen.setUint32(0, 0x02014b50, true);
+        cen.setUint16(4, 20, true);
+        cen.setUint16(6, 20, true);
+        cen.setUint16(8, 0, true);
+        cen.setUint16(10, 0, true);
+        cen.setUint16(12, time, true);
+        cen.setUint16(14, date, true);
+        cen.setUint32(16, crc, true);
+        cen.setUint32(20, data.length, true);
+        cen.setUint32(24, data.length, true);
+        cen.setUint16(28, name.length, true);
+        cen.setUint16(30, 0, true);
+        cen.setUint16(32, 0, true);
+        cen.setUint16(34, 0, true);
+        cen.setUint16(36, 0, true);
+        cen.setUint32(38, 0, true);
+        cen.setUint32(42, offset, true);
+        central.push(new Uint8Array(cen.buffer), name);
+        offset += localBytes.length + name.length + data.length;
+      });
+      const centralOffset = offset;
+      let centralSize = 0;
+      central.forEach(p => { centralSize += p.length; });
+      const eocd = new DataView(new ArrayBuffer(22));
+      eocd.setUint32(0, 0x06054b50, true);
+      eocd.setUint16(4, 0, true);
+      eocd.setUint16(6, 0, true);
+      eocd.setUint16(8, files.length, true);
+      eocd.setUint16(10, files.length, true);
+      eocd.setUint32(12, centralSize, true);
+      eocd.setUint32(16, centralOffset, true);
+      eocd.setUint16(20, 0, true);
+      const chunks = parts.concat(central, [new Uint8Array(eocd.buffer)]);
+      let total = 0;
+      chunks.forEach(p => { total += p.length; });
+      const out = new Uint8Array(total);
+      let o = 0;
+      chunks.forEach(p => { out.set(p, o); o += p.length; });
+      return out;
+    }
+
+    function utf8(s) {
+      return new TextEncoder().encode(s);
+    }
+
+    function buildProgrammeXlsx() {
+      const weeks = programmeWeekMondays();
+      const sheet = xlsxSheetXml(weeks);
+      const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
+</Types>`;
+      const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
+</Relationships>`;
+      const workbook = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<workbookPr date1904="0"/>
+<sheets><sheet name="Programme &amp; Gantt" sheetId="1" r:id="rId1"/></sheets>
+<calcPr calcId="191029" fullCalcOnLoad="1"/>
+</workbook>`;
+      const workbookRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+      const core = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<dc:title>Programme &amp; Gantt</dc:title>
+<dc:creator>Master Programme Editor</dc:creator>
+</cp:coreProperties>`;
+      const app = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">
+<Application>Master Programme Editor</Application>
+</Properties>`;
+      return buildZipStore([
+        { name: "[Content_Types].xml", data: utf8(contentTypes) },
+        { name: "_rels/.rels", data: utf8(rels) },
+        { name: "xl/workbook.xml", data: utf8(workbook) },
+        { name: "xl/_rels/workbook.xml.rels", data: utf8(workbookRels) },
+        { name: "xl/worksheets/sheet1.xml", data: utf8(sheet) },
+        { name: "xl/styles.xml", data: utf8(xlsxStylesXml()) },
+        { name: "docProps/core.xml", data: utf8(core) },
+        { name: "docProps/app.xml", data: utf8(app) }
+      ]);
+    }
+
+    function exportExcel() {
+      const bytes = buildProgrammeXlsx();
+      downloadFile(
+        "programme_editor_v3.xlsx",
+        bytes,
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      );
+      showToast(tasks.length ? `Exported Excel (${tasks.length} rows)` : "Exported Excel (no tasks)");
+    }
+
     function downloadFile(filename, content, mime) {
-      const blob = new Blob([content], { type: mime });
+      const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -2364,144 +2608,6 @@
       const todayX = diffDays(timelineStart, localTodayStr()) * pxPerDay;
       ganttScroll.scrollLeft = Math.max(0, todayX - ganttScroll.clientWidth * 0.35);
     }
-
-    // Critical path from Finish-to-Start predecessor links (UID preds). No links → no invented path.
-    function clearCriticalPath() {
-      criticalUids = new Set();
-      criticalActive = false;
-      const btn = document.getElementById("btn-critical-path");
-      if (btn) btn.classList.remove("btn-primary");
-    }
-
-    function computeCriticalPath() {
-      const linkCount = tasks.reduce((n, t) => n + ((t.preds && t.preds.length) || 0), 0);
-      if (linkCount === 0) {
-        clearCriticalPath();
-        showToast("No predecessor links — cannot compute a critical path");
-        renderAll();
-        return;
-      }
-
-      const byUid = new Map(tasks.map(t => [t.uid, t]));
-      const duration = (t) => {
-        if (t.type === "Milestone") return 0;
-        const d = taskDurationDays(t);
-        return d === null ? 1 : d;
-      };
-
-      const succs = new Map(tasks.map(t => [t.uid, []]));
-      const predsMap = new Map(tasks.map(t => [t.uid, [...(t.preds || [])].filter(p => byUid.has(p))]));
-      for (const t of tasks) {
-        for (const p of predsMap.get(t.uid)) {
-          succs.get(p).push(t.uid);
-        }
-      }
-
-      const EF = new Map();
-      const ES = new Map();
-      const visiting = new Set();
-
-      function forward(uid) {
-        if (EF.has(uid)) return EF.get(uid);
-        if (visiting.has(uid)) return 0;
-        visiting.add(uid);
-        const t = byUid.get(uid);
-        let es = 0;
-        for (const p of predsMap.get(uid)) {
-          es = Math.max(es, forward(p));
-        }
-        if (hasBothDates(t) && timelineStart) {
-          const calEs = diffDays(timelineStart, t.start);
-          const calEf = diffDays(timelineStart, t.finish) + (t.type === "Milestone" ? 0 : 1);
-          es = Math.max(es, calEs);
-          ES.set(uid, es);
-          const ef = Math.max(es + duration(t), calEf);
-          EF.set(uid, ef);
-        } else {
-          ES.set(uid, es);
-          const ef = es + duration(t);
-          EF.set(uid, ef);
-        }
-        visiting.delete(uid);
-        return EF.get(uid);
-      }
-
-      tasks.forEach(t => forward(t.uid));
-      const projectEnd = Math.max(0, ...Array.from(EF.values()));
-
-      const LS = new Map();
-      const LF = new Map();
-      const visitedB = new Set();
-
-      function backward(uid) {
-        if (LF.has(uid)) return LF.get(uid);
-        if (visitedB.has(uid)) return projectEnd;
-        visitedB.add(uid);
-        const t = byUid.get(uid);
-        const children = succs.get(uid) || [];
-        let lf = projectEnd;
-        if (children.length) {
-          lf = Math.min(...children.map(c => {
-            backward(c);
-            return LS.get(c);
-          }));
-        }
-        LF.set(uid, lf);
-        LS.set(uid, lf - duration(t));
-        return lf;
-      }
-
-      tasks.forEach(t => {
-        if ((succs.get(t.uid) || []).length === 0) backward(t.uid);
-      });
-      tasks.forEach(t => backward(t.uid));
-
-      const crit = new Set();
-      for (const t of tasks) {
-        const slack = (LS.get(t.uid) ?? 0) - (ES.get(t.uid) ?? 0);
-        if (Math.abs(slack) < 0.5 && (predsMap.get(t.uid).length > 0 || (succs.get(t.uid) || []).length > 0)) {
-          crit.add(t.uid);
-        }
-      }
-
-      if (crit.size === 0) {
-        let best = null;
-        let bestEf = -1;
-        for (const t of tasks) {
-          if ((predsMap.get(t.uid).length || (succs.get(t.uid) || []).length) && EF.get(t.uid) >= bestEf) {
-            bestEf = EF.get(t.uid);
-            best = t.uid;
-          }
-        }
-        if (best != null) {
-          let cur = best;
-          while (cur != null) {
-            crit.add(cur);
-            const ps = predsMap.get(cur) || [];
-            if (!ps.length) break;
-            cur = ps.reduce((a, b) => (EF.get(a) >= EF.get(b) ? a : b));
-          }
-        }
-      }
-
-      criticalUids = crit;
-      criticalActive = crit.size > 0;
-      const btn = document.getElementById("btn-critical-path");
-      if (btn) btn.classList.toggle("btn-primary", criticalActive);
-      showToast(criticalActive ? `Critical path: ${crit.size} task(s)` : "No critical path found");
-      renderAll();
-    }
-
-    function toggleCriticalPath() {
-      if (criticalActive) {
-        clearCriticalPath();
-        showToast("Critical path cleared");
-        renderAll();
-        return;
-      }
-      computeCriticalPath();
-    }
-
 
     // =========================================================================
     // 10. EVENT WIRING & INIT
@@ -2560,24 +2666,12 @@
         partyFilter = e.target.value;
         renderAll();
       });
-      document.getElementById("filter-status").addEventListener("change", (e) => {
-        statusFilter = e.target.value;
-        renderAll();
-      });
-
-      // Auto-Cascade toggle (starts OFF)
-      document.getElementById("toggle-cascade").addEventListener("change", (e) => {
-        autoCascade = e.target.checked;
-        showToast(autoCascade ? "Auto-Cascade FS enabled" : "Auto-Cascade FS paused");
-      });
 
       document.getElementById("wbs-header-row").addEventListener("click", (e) => {
         const cell = e.target.closest("[data-sort]");
         if (!cell) return;
         applySort(cell.getAttribute("data-sort"));
       });
-
-      document.getElementById("btn-critical-path").addEventListener("click", toggleCriticalPath);
 
       window.addEventListener("resize", () => syncWbsHeaderGutter());
 
@@ -2593,12 +2687,14 @@
 
       document.getElementById("btn-scroll-today").addEventListener("click", scrollToToday);
 
-      // Inspector toggle
-      document.getElementById("btn-toggle-inspector").addEventListener("click", () => {
-        document.getElementById("inspector").classList.toggle("collapsed");
+      // Inspector checkbox. Default unchecked and not written to localStorage.
+      document.getElementById("toggle-inspector").addEventListener("change", () => {
+        syncInspectorToCheckbox();
+        if (inspectorChecked()) renderInspector();
       });
       document.getElementById("btn-close-inspector").addEventListener("click", () => {
-        document.getElementById("inspector").classList.add("collapsed");
+        document.getElementById("toggle-inspector").checked = false;
+        syncInspectorToCheckbox();
       });
 
       // Add Task
@@ -2626,7 +2722,7 @@
         }
         saveState();
         renderAll();
-        selectTask(newTask.uid, true);
+        selectTask(newTask.uid);
         showToast("Added new task");
       });
 
@@ -2672,6 +2768,7 @@
 
       document.getElementById("btn-export-xml").addEventListener("click", exportMsProjectXml);
       document.getElementById("btn-export-csv").addEventListener("click", exportCsv);
+      document.getElementById("btn-export-xlsx").addEventListener("click", exportExcel);
       document.getElementById("btn-auto-arrange-id").addEventListener("click", autoArrangeIds);
 
       document.getElementById("btn-reset").addEventListener("click", () => {
