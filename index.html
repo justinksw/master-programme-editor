@@ -84,6 +84,22 @@
       color: var(--text-primary);
     }
 
+    .preview-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #7C2D12;
+      background: #FDBA74;
+      border: 1px solid #C2410C;
+      border-radius: 999px;
+      padding: 3px 10px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
     .metrics-bar {
       display: flex;
       align-items: center;
@@ -262,6 +278,7 @@
       display: grid;
       grid-template-columns:
         max-content
+        max-content
         minmax(max-content, 1fr)
         max-content
         max-content
@@ -328,6 +345,21 @@
     .wbs-row.summary-row.selected { background: var(--accent-soft); }
     .wbs-row.row-dragging { opacity: 0.55; background: var(--accent-soft); cursor: grabbing; }
     .wbs-row.row-drop-target { box-shadow: inset 0 2px 0 var(--accent); }
+
+    .wbs-header-cell.cat-head,
+    .wbs-cell.cat-cell {
+      padding: 0 0 0 4px;
+      justify-content: center;
+      border-right: none;
+      cursor: default;
+    }
+    .cat-mark {
+      display: block;
+      width: 6px;
+      height: 18px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
 
     .wbs-cell {
       padding: 0 6px;
@@ -839,6 +871,7 @@
       <div class="toolbar-row">
         <div class="title-group">
           <div class="app-title">Master Programme Editor</div>
+          <div class="preview-badge" id="preview-badge" title="Preview branch. GitHub Pages still serves main. This is not the live site.">PREVIEW · not the live site</div>
           <div class="metrics-bar tabular">
             <span class="metric-item">Tasks <span class="metric-val" id="metric-total">0</span></span>
             <span class="metric-item">Final Date <span class="metric-val" id="metric-final">—</span></span>
@@ -886,6 +919,7 @@
         <div class="wbs-table-scroll" id="wbs-scroll">
           <div class="wbs-grid" id="wbs-grid">
           <div class="wbs-header-row" id="wbs-header-row">
+            <div class="wbs-header-cell cat-head" aria-hidden="true"></div>
             <div class="wbs-header-cell" data-sort="uid">ID<span class="sort-ind" data-sort-ind="uid"></span></div>
             <div class="wbs-header-cell" data-sort="name">Task Name<span class="sort-ind" data-sort-ind="name"></span></div>
             <div class="wbs-header-cell" data-sort="party">Party<span class="sort-ind" data-sort-ind="party"></span></div>
@@ -1045,6 +1079,39 @@
 
     function categoryIsSet(t) {
       return taskCategory(t).trim() !== "";
+    }
+
+    // Soft macaron / pastel marks. The colour comes from the category text,
+    // so the same text always gets the same colour, including after reload.
+    // Soft macaron / pastel marks, spaced around the hue circle so nearby
+    // categories stay distinguishable. The slot comes from the category text,
+    // so the same text always gets the same colour, including after reload.
+    const MACARON_COLORS = [
+      "#F4B8C5", "#F6C3A8", "#F3D48A", "#E4E39A",
+      "#C9E2A0", "#A9DDB8", "#9AD9CF", "#A3D4E6",
+      "#AFC4EA", "#C3B8E8", "#D7B6E4", "#E8B4D4",
+      "#F0C0B4", "#E7CFA6", "#BFD9C4", "#C9C0DC"
+    ];
+
+    function categoryColor(text) {
+      const s = String(text || "").trim();
+      let h = 2166136261;
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return MACARON_COLORS[(h >>> 0) % MACARON_COLORS.length];
+    }
+
+    function categoryMarkHtml(t) {
+      if (!categoryIsSet(t)) return "";
+      const label = taskCategory(t).trim();
+      return `<span class="cat-mark" data-category="${escapeHtml(label)}" title="${escapeHtml(label)}" style="background:${categoryColor(label)};"></span>`;
+    }
+
+    function paintCategoryMark(t) {
+      const cell = document.querySelector(`#wbs-rows .wbs-row[data-uid="${t.uid}"] .cat-cell`);
+      if (cell) cell.innerHTML = categoryMarkHtml(t);
     }
 
     // v2: returns null when start or finish is blank (never falls back to 2026-01-01)
@@ -1262,6 +1329,7 @@
         const dur = taskDurationDays(t);
 
         row.innerHTML = `
+          <div class="wbs-cell cat-cell">${categoryMarkHtml(t)}</div>
           <div class="wbs-cell tabular"><input type="text" inputmode="numeric" class="inline-text inline-id" data-field="uid" data-uid="${t.uid}" value="${escapeHtml(t.uid)}" title="ID ${escapeHtml(t.uid)}" /></div>
           <div class="wbs-cell">
             <div class="wbs-name-wrap" style="padding-left:${indentPx}px;">
@@ -1863,6 +1931,7 @@
       document.getElementById("insp-category").addEventListener("input", (e) => {
         t.category = e.target.value;
         saveState();
+        paintCategoryMark(t);
       });
 
       document.getElementById("insp-notes").addEventListener("change", (e) => {
@@ -2089,7 +2158,7 @@
     function exportCsv() {
       const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const rows = tasks.map(t => [
-        t.uid, t.r5_id, t.level, t.name, t.party, t.type,
+        t.uid, t.r5_id, t.name, t.party, t.type,
         t.start, t.finish, taskDurationDays(t) === null ? "" : taskDurationDays(t), (t.preds || []).join(";"), t.status, t.notes, taskCategory(t)
       ].map(csvCell).join(","));
       const csv = [CSV_EXPORT_HEADER.join(","), ...rows].join("\n");
@@ -2100,16 +2169,19 @@
     // =========================================================================
     // 8b. CSV RELOAD (v3) — reads the file written by "Export .csv", losslessly
     // =========================================================================
-    // Category is optional. Export writes it. Import still accepts the older header without it.
-    const CSV_BASE_HEADER = ["UID", "ID", "Level", "Task Name", "Party", "Type", "Start", "Finish", "Days", "Predecessors", "Status", "Notes"];
-    const CSV_EXPORT_HEADER = CSV_BASE_HEADER.concat(["Category"]);
+    // Category is optional. Export writes it and no longer writes Level.
+    // Import still accepts the older headers that include Level, with or without Category,
+    // and the new headers without Level. A missing Level leaves the task at level 1.
+    const CSV_EXPORT_HEADER = ["UID", "ID", "Task Name", "Party", "Type", "Start", "Finish", "Days", "Predecessors", "Status", "Notes", "Category"];
+    const CSV_EXPORT_HEADER_NO_CATEGORY = ["UID", "ID", "Task Name", "Party", "Type", "Start", "Finish", "Days", "Predecessors", "Status", "Notes"];
+    const CSV_LEGACY_HEADER = ["UID", "ID", "Level", "Task Name", "Party", "Type", "Start", "Finish", "Days", "Predecessors", "Status", "Notes"];
+    const CSV_LEGACY_HEADER_CATEGORY = CSV_LEGACY_HEADER.concat(["Category"]);
 
     function matchingCsvHeader(header) {
       const h = header.map(x => String(x || "").trim());
       const same = (expected) => h.length === expected.length && expected.every((name, i) => h[i] === name);
-      if (same(CSV_EXPORT_HEADER)) return CSV_EXPORT_HEADER;
-      if (same(CSV_BASE_HEADER)) return CSV_BASE_HEADER;
-      return null;
+      const accepted = [CSV_EXPORT_HEADER, CSV_EXPORT_HEADER_NO_CATEGORY, CSV_LEGACY_HEADER_CATEGORY, CSV_LEGACY_HEADER];
+      return accepted.find(expected => same(expected)) || null;
     }
 
     // RFC 4180-style parser: quoted cells, "" escapes, commas / newlines inside quotes, CRLF or LF.
@@ -2416,8 +2488,13 @@
       const header = (matrix[0] || []).map(h => String(h || "").trim());
       const idx = {};
       header.forEach((h, i) => { if (h && idx[h] === undefined) idx[h] = i; });
-      if (!CSV_BASE_HEADER.every(h => idx[h] !== undefined)) return false;
-      const outHeader = idx["Category"] !== undefined ? CSV_EXPORT_HEADER : CSV_BASE_HEADER;
+      if (!CSV_EXPORT_HEADER_NO_CATEGORY.every(h => idx[h] !== undefined)) return false;
+      const outHeader = [];
+      for (const h of CSV_EXPORT_HEADER_NO_CATEGORY) {
+        outHeader.push(h);
+        if (h === "ID" && idx["Level"] !== undefined) outHeader.push("Level");
+      }
+      if (idx["Category"] !== undefined) outHeader.push("Category");
       const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const lines = [outHeader.join(",")];
       for (const row of matrix.slice(1)) {
