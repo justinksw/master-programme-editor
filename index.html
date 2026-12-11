@@ -1523,7 +1523,8 @@
       document.querySelectorAll("#wbs-rows .wbs-row").forEach(row => {
         const t = tasks.find(x => x.uid === Number(row.dataset.uid));
         if (!t) return;
-        const cells = row.children;
+        // The category mark is the first cell, so index from the ID cell onward.
+        const cells = [...row.children].filter(cell => !cell.classList.contains("cat-cell"));
         [["start", cells[3]], ["finish", cells[4]]].forEach(([field, cell]) => {
           const v = t[field] || "";
           const inp = cell.querySelector("input.inline-date");
