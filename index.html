@@ -1045,6 +1045,15 @@
       return Boolean(t.start) && Boolean(t.finish);
     }
 
+    // Optional free text. Missing on older saved programmes and older files.
+    function taskCategory(t) {
+      return t && t.category != null ? String(t.category) : "";
+    }
+
+    function categoryIsSet(t) {
+      return taskCategory(t).trim() !== "";
+    }
+
     // v2: returns null when start or finish is blank (never falls back to 2026-01-01)
     function taskDurationDays(t) {
       if (!hasBothDates(t)) return null;
@@ -1825,14 +1834,42 @@
       footer.style.display = "flex";
       document.getElementById("insp-uid-label").textContent = `ID ${t.uid}`;
 
-      // The left list edits ID, Task Name, Party, Days, Start and Finish directly,
-      // so the Inspector keeps only Notes (plus Delete Task and the ID label in the footer).
+      // The left list edits ID, Task Name, Party, Days, Start and Finish.
+      // Milestone and Category are optional and live only in the Inspector.
+      const isSummary = t.type === "Summary";
       body.innerHTML = `
+        <div class="field-group">
+          <label class="field-label">Milestone</label>
+          <label class="toggle-label" style="align-self:flex-start;" title="Optional. A milestone keeps the orange diamond. Summary rows stay summaries.">
+            <input type="checkbox" id="insp-milestone" ${t.type === "Milestone" ? "checked" : ""} ${isSummary ? "disabled" : ""} />
+            Milestone
+          </label>
+          ${isSummary ? `<div style="font-size:11px;color:var(--text-secondary);">Summary rows stay summaries.</div>` : ""}
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="insp-category">Category</label>
+          <input type="text" id="insp-category" value="${escapeHtml(taskCategory(t))}" placeholder="Optional" style="width:100%;" />
+        </div>
         <div class="field-group">
           <label class="field-label">Review Notes &amp; Annotations</label>
           <textarea id="insp-notes" rows="5" style="resize:vertical;line-height:1.45;">${escapeHtml(t.notes)}</textarea>
         </div>
       `;
+
+      document.getElementById("insp-milestone").addEventListener("change", (e) => {
+        if (t.type === "Summary") {
+          e.target.checked = false;
+          return;
+        }
+        t.type = e.target.checked ? "Milestone" : "Task";
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById("insp-category").addEventListener("input", (e) => {
+        t.category = e.target.value;
+        saveState();
+      });
 
       document.getElementById("insp-notes").addEventListener("change", (e) => {
         t.notes = e.target.value;
@@ -1934,6 +1971,7 @@
         xml += `      <DurationFormat>7</DurationFormat>\n`;
         xml += `      <Milestone>${isMs}</Milestone>\n`;
         xml += `      <Summary>${isSum}</Summary>\n`;
+        if (categoryIsSet(t)) xml += `      <Category>${xmlEsc(t.category)}</Category>\n`;
         xml += `      <Notes>${xmlEsc(`ID: ${t.r5_id} | Party: ${t.party} | Status: ${t.status}\n${t.notes}`)}</Notes>\n`;
         (t.preds || []).forEach(pUid => {
           xml += `      <PredecessorLink><PredecessorUID>${pUid}</PredecessorUID><Type>1</Type></PredecessorLink>\n`;
@@ -1998,6 +2036,8 @@
         let finishRaw = xmlDateOrBlank(node.querySelector(":scope > Finish")?.textContent);
         const isSum = node.querySelector("Summary")?.textContent === "1";
         const isMs = node.querySelector("Milestone")?.textContent === "1";
+        // Older XML has no Category element; that stays blank.
+        const category = node.querySelector("Category")?.textContent || "";
         let notes = node.querySelector("Notes")?.textContent || "";
 
         // v3: files written by this app's Export MS Project .xml start Notes with
@@ -2034,7 +2074,8 @@
           finish: isMs && !finishRaw ? startRaw : finishRaw,
           status,
           preds,
-          notes
+          notes,
+          category
         });
       });
 
@@ -2052,13 +2093,12 @@
     }
 
     function exportCsv() {
-      const header = ["UID", "ID", "Level", "Task Name", "Party", "Type", "Start", "Finish", "Days", "Predecessors", "Status", "Notes"];
       const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const rows = tasks.map(t => [
         t.uid, t.r5_id, t.level, t.name, t.party, t.type,
-        t.start, t.finish, taskDurationDays(t) === null ? "" : taskDurationDays(t), (t.preds || []).join(";"), t.status, t.notes
+        t.start, t.finish, taskDurationDays(t) === null ? "" : taskDurationDays(t), (t.preds || []).join(";"), t.status, t.notes, taskCategory(t)
       ].map(csvCell).join(","));
-      const csv = [header.join(","), ...rows].join("\n");
+      const csv = [CSV_EXPORT_HEADER.join(","), ...rows].join("\n");
       downloadFile("programme_editor_v3.csv", csv, "text/csv;charset=utf-8;");
       showToast("Exported .csv for Excel");
     }
@@ -2066,7 +2106,17 @@
     // =========================================================================
     // 8b. CSV RELOAD (v3) — reads the file written by "Export .csv", losslessly
     // =========================================================================
-    const CSV_EXPORT_HEADER = ["UID", "ID", "Level", "Task Name", "Party", "Type", "Start", "Finish", "Days", "Predecessors", "Status", "Notes"];
+    // Category is optional. Export writes it. Import still accepts the older header without it.
+    const CSV_BASE_HEADER = ["UID", "ID", "Level", "Task Name", "Party", "Type", "Start", "Finish", "Days", "Predecessors", "Status", "Notes"];
+    const CSV_EXPORT_HEADER = CSV_BASE_HEADER.concat(["Category"]);
+
+    function matchingCsvHeader(header) {
+      const h = header.map(x => String(x || "").trim());
+      const same = (expected) => h.length === expected.length && expected.every((name, i) => h[i] === name);
+      if (same(CSV_EXPORT_HEADER)) return CSV_EXPORT_HEADER;
+      if (same(CSV_BASE_HEADER)) return CSV_BASE_HEADER;
+      return null;
+    }
 
     // RFC 4180-style parser: quoted cells, "" escapes, commas / newlines inside quotes, CRLF or LF.
     function parseCsvText(text) {
@@ -2113,15 +2163,14 @@
         return false;
       }
       const header = rows[0].map(h => h.trim());
-      const sameHeader = header.length === CSV_EXPORT_HEADER.length &&
-        header.every((h, i) => h === CSV_EXPORT_HEADER[i]);
-      if (!sameHeader) {
+      const matched = matchingCsvHeader(header);
+      if (!matched) {
         showToast("CSV is not in the Export .csv format — programme not changed");
         return false;
       }
       const col = {};
-      CSV_EXPORT_HEADER.forEach((h, i) => { col[h] = i; });
-      const get = (r, h) => (r[col[h]] ?? "");
+      matched.forEach((h, i) => { col[h] = i; });
+      const get = (r, h) => (col[h] == null ? "" : (r[col[h]] ?? ""));
 
       const imported = [];
       const seen = new Set();
@@ -2144,7 +2193,8 @@
           finish: csvDateOrBlank(get(r, "Finish")),
           status: get(r, "Status"),
           preds,
-          notes: get(r, "Notes")
+          notes: get(r, "Notes"),
+          category: get(r, "Category")
         });
       }
       // Days is derived from Start/Finish on export, so it is not stored.
@@ -2309,9 +2359,9 @@
       return "Task"; // Deadline and anything else have no editor type of their own
     }
 
-    // Workstream is not an editor field. A value is used only when it names a
-    // Summary row already in this sheet (the way Export Excel writes the nearest
-    // summary ancestor). Other workstream labels are not turned into parents.
+    // Workstream text is stored as Category. It becomes a parent only when it
+    // names a Summary row already in the sheet (the way Export Excel writes the
+    // nearest summary ancestor). Other workstream labels are not turned into parents.
     function tasksFromGanttMatrix(matrix) {
       let headerRow = -1;
       const wanted = ["Workstream", "Activity Description", "Action By", "Type", "Start Date", "End Date", "Days"];
@@ -2361,7 +2411,8 @@
           finish: row.finish,
           status: "",
           preds: [],
-          notes: ""
+          notes: "",
+          category: row.workstream
         };
       });
     }
@@ -2371,12 +2422,13 @@
       const header = (matrix[0] || []).map(h => String(h || "").trim());
       const idx = {};
       header.forEach((h, i) => { if (h && idx[h] === undefined) idx[h] = i; });
-      if (!CSV_EXPORT_HEADER.every(h => idx[h] !== undefined)) return false;
+      if (!CSV_BASE_HEADER.every(h => idx[h] !== undefined)) return false;
+      const outHeader = idx["Category"] !== undefined ? CSV_EXPORT_HEADER : CSV_BASE_HEADER;
       const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const lines = [CSV_EXPORT_HEADER.join(",")];
+      const lines = [outHeader.join(",")];
       for (const row of matrix.slice(1)) {
         if ((row || []).every(c => String(c || "").trim() === "")) continue;
-        const cells = CSV_EXPORT_HEADER.map(h => {
+        const cells = outHeader.map(h => {
           let v = row[idx[h]] ?? "";
           if (h === "Start" || h === "Finish") v = parseLooseDate(v);
           return csvCell(v);
@@ -2682,7 +2734,9 @@
       tasks.forEach((t, i) => {
         const r = 4 + i;
         const cells = [];
-        cells.push(cellStr(`A${r}`, 5, workstreamName(i)));
+        // Category wins when the user set one. A blank Category keeps the
+        // nearest Summary ancestor's name (blank when there is no Summary parent).
+        cells.push(cellStr(`A${r}`, 5, categoryIsSet(t) ? taskCategory(t) : workstreamName(i)));
         cells.push(cellStr(`B${r}`, t.type === "Milestone" ? 6 : 5, t.name || ""));
         cells.push(cellStr(`C${r}`, 7, t.party || ""));
         cells.push(cellStr(`D${r}`, 7, t.type || ""));
@@ -3024,7 +3078,8 @@
           finish: addDays(localTodayStr(), 6),
           status: "Pending",
           preds: [],
-          notes: ""
+          notes: "",
+          category: ""
         };
         const idx = selectedUid ? tasks.findIndex(t => t.uid === selectedUid) : -1;
         if (idx >= 0) {
