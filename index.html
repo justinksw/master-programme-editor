@@ -285,7 +285,10 @@
       text-transform: uppercase;
       letter-spacing: 0.03em;
       background: var(--bg-subtle);
-      flex: 1 1 auto;
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      border-bottom: 1px solid var(--border-hairline);
     }
 
     .wbs-header-cell {
@@ -295,6 +298,8 @@
       display: flex;
       align-items: center;
       white-space: nowrap;
+      overflow: hidden;
+      min-width: 0;
       cursor: pointer;
       user-select: none;
       gap: 4px;
@@ -830,9 +835,9 @@
         </div>
         <div class="controls-group">
           <button class="btn btn-primary" id="btn-add-task">+ Add Task</button>
-          <button class="btn" id="btn-import-xml">Import XML</button>
-          <input type="file" id="file-import-xml" accept=".xml,.csv" style="display:none" />
-          <button class="btn" id="btn-export-xml">Export MS Project .xml</button>
+          <button class="btn" id="btn-import-xml" title="Import .xml, .csv, or Excel .xlsx">Import</button>
+          <input type="file" id="file-import-xml" accept=".xml,.csv,.xlsx" style="display:none" />
+          <button class="btn" id="btn-export-xml" title="Export MS Project XML">Export .xml</button>
           <button class="btn" id="btn-export-csv">Export .csv</button>
           <button class="btn" id="btn-export-xlsx" title="Download a real .xlsx Gantt workbook">Export Excel</button>
           <button class="btn" id="btn-auto-arrange-id" title="Renumber the left-list ID to 1, 2, 3… in the current row order (all rows, including filtered-out rows)">Auto-arrange ID</button>
@@ -867,7 +872,7 @@
     <main class="workspace" id="workspace">
       <!-- Left WBS Table -->
       <section class="left-pane" id="left-pane">
-        <div class="pane-header" id="wbs-header-container">
+        <div class="wbs-table-scroll" id="wbs-scroll">
           <div class="wbs-header-row" id="wbs-header-row">
             <div class="wbs-header-cell" data-sort="uid">ID<span class="sort-ind" data-sort-ind="uid"></span></div>
             <div class="wbs-header-cell" data-sort="name">Task Name<span class="sort-ind" data-sort-ind="name"></span></div>
@@ -876,8 +881,6 @@
             <div class="wbs-header-cell" data-sort="finish">Finish<span class="sort-ind" data-sort-ind="finish"></span></div>
             <div class="wbs-header-cell" data-sort="days" style="justify-content:flex-end;">Days<span class="sort-ind" data-sort-ind="days"></span></div>
           </div>
-        </div>
-        <div class="wbs-table-scroll" id="wbs-scroll">
           <div id="wbs-rows"></div>
         </div>
       </section>
@@ -1184,18 +1187,9 @@
     }
 
     function syncWbsHeaderGutter() {
-      const scroll = document.getElementById("wbs-scroll");
-      const header = document.getElementById("wbs-header-container");
-      if (!scroll || !header) return;
-      const sb = Math.max(0, scroll.offsetWidth - scroll.clientWidth);
-      header.style.paddingRight = sb + "px";
-      const headerRow = document.getElementById("wbs-header-row");
-      const firstBody = document.querySelector("#wbs-rows .wbs-row");
-      if (headerRow && firstBody) {
-        headerRow.style.width = firstBody.getBoundingClientRect().width + "px";
-      } else if (headerRow) {
-        headerRow.style.width = "100%";
-      }
+      // Column labels live in the same scroller as the rows, so they share one
+      // scroll position and the same grid tracks. Widening the pane grows both
+      // together; scrolling sideways moves the labels with the column lines.
     }
 
     function updateSortIndicators() {
@@ -2148,6 +2142,301 @@
     }
 
     // =========================================================================
+    // 8b2. EXCEL (.xlsx) IMPORT — reads Export Excel and the Programme & Gantt
+    // sample, plus a plain sheet that uses the Export .csv columns. No CDN.
+    // A file that is not one of those layouts does not change the programme.
+    // =========================================================================
+    const XLSX_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+
+    function excelSerialToIso(serial) {
+      const n = Math.floor(Number(serial));
+      if (!Number.isFinite(n) || n < 1) return "";
+      const ms = Date.UTC(1899, 11, 30) + n * 86400000;
+      const d = new Date(ms);
+      const y = d.getUTCFullYear();
+      const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+      const day = String(d.getUTCDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseLooseDate(value) {
+      if (value == null) return "";
+      const s = String(value).trim();
+      if (!s) return "";
+      if (/^\d+(\.\d+)?$/.test(s) && Number(s) > 1000) return excelSerialToIso(s);
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const mon = s.match(/^(\d{1,2})[-\/]([A-Za-z]{3})[-\/](\d{2,4})$/);
+      if (mon) {
+        const months = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+        const month = months[mon[2].toLowerCase()];
+        if (!month) return "";
+        let y = Number(mon[3]);
+        if (y < 100) y += 2000;
+        return `${y}-${String(month).padStart(2, "0")}-${String(Number(mon[1])).padStart(2, "0")}`;
+      }
+      const dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (dmy) return `${dmy[3]}-${String(Number(dmy[2])).padStart(2, "0")}-${String(Number(dmy[1])).padStart(2, "0")}`;
+      return "";
+    }
+
+    function xlsxColIndex(letters) {
+      let n = 0;
+      for (const ch of letters) n = n * 26 + (ch.charCodeAt(0) - 64);
+      return n - 1;
+    }
+
+    function findZipEocd(u8) {
+      const min = Math.max(0, u8.length - 22 - 65535);
+      for (let i = u8.length - 22; i >= min; i--) {
+        if (u8[i] === 0x50 && u8[i + 1] === 0x4b && u8[i + 2] === 0x05 && u8[i + 3] === 0x06) return i;
+      }
+      return -1;
+    }
+
+    function readZipCentral(u8) {
+      const eocd = findZipEocd(u8);
+      if (eocd < 0) throw new Error("not a zip");
+      const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      const count = view.getUint16(eocd + 10, true);
+      let p = view.getUint32(eocd + 16, true);
+      const files = [];
+      for (let n = 0; n < count; n++) {
+        if (view.getUint32(p, true) !== 0x02014b50) throw new Error("bad zip");
+        const method = view.getUint16(p + 10, true);
+        const compSize = view.getUint32(p + 20, true);
+        const nameLen = view.getUint16(p + 28, true);
+        const extraLen = view.getUint16(p + 30, true);
+        const commentLen = view.getUint16(p + 32, true);
+        const localOff = view.getUint32(p + 42, true);
+        const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nameLen));
+        files.push({ name, method, compSize, localOff });
+        p += 46 + nameLen + extraLen + commentLen;
+      }
+      return files;
+    }
+
+    async function readZipEntry(u8, file) {
+      const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      const p = file.localOff;
+      if (view.getUint32(p, true) !== 0x04034b50) throw new Error("bad zip");
+      const method = view.getUint16(p + 8, true);
+      const compSize = view.getUint32(p + 18, true) || file.compSize;
+      const nameLen = view.getUint16(p + 26, true);
+      const extraLen = view.getUint16(p + 28, true);
+      const start = p + 30 + nameLen + extraLen;
+      const data = u8.slice(start, start + compSize);
+      if (method === 0) return data;
+      if (method === 8) {
+        if (typeof DecompressionStream !== "function") throw new Error("cannot unzip");
+        const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+      }
+      throw new Error("unsupported zip");
+    }
+
+    function xmlFromZipBytes(bytes) {
+      const doc = new DOMParser().parseFromString(new TextDecoder().decode(bytes), "application/xml");
+      if (doc.querySelector("parsererror")) throw new Error("bad xml");
+      return doc;
+    }
+
+    function sharedStringText(si) {
+      let text = "";
+      for (const child of si.childNodes) {
+        if (child.localName === "t") text += child.textContent || "";
+        else if (child.localName === "r") {
+          for (const part of child.childNodes) {
+            if (part.localName === "t") text += part.textContent || "";
+          }
+        }
+      }
+      return text;
+    }
+
+    function xlsxCellValue(cell, shared) {
+      const kind = cell.getAttribute("t");
+      if (kind === "inlineStr") {
+        let text = "";
+        for (const node of cell.getElementsByTagNameNS(XLSX_NS, "t")) text += node.textContent || "";
+        return text;
+      }
+      const v = cell.getElementsByTagNameNS(XLSX_NS, "v")[0];
+      if (!v) return "";
+      if (kind === "s") return shared[Number(v.textContent)] || "";
+      return v.textContent || "";
+    }
+
+    function worksheetMatrix(doc, shared) {
+      const matrix = [];
+      for (const row of doc.getElementsByTagNameNS(XLSX_NS, "row")) {
+        const rIndex = Number(row.getAttribute("r")) || matrix.length + 1;
+        while (matrix.length < rIndex) matrix.push([]);
+        const line = matrix[rIndex - 1];
+        for (const cell of row.getElementsByTagNameNS(XLSX_NS, "c")) {
+          const ref = cell.getAttribute("r") || "";
+          const letters = ref.replace(/[0-9]/g, "");
+          if (!letters) continue;
+          line[xlsxColIndex(letters)] = xlsxCellValue(cell, shared);
+        }
+      }
+      return matrix;
+    }
+
+    function mapImportedType(raw) {
+      const t = String(raw || "").trim().toLowerCase();
+      if (t === "summary") return "Summary";
+      if (t === "milestone") return "Milestone";
+      return "Task"; // Deadline and anything else have no editor type of their own
+    }
+
+    // Workstream is not an editor field. A value is used only when it names a
+    // Summary row already in this sheet (the way Export Excel writes the nearest
+    // summary ancestor). Other workstream labels are not turned into parents.
+    function tasksFromGanttMatrix(matrix) {
+      let headerRow = -1;
+      const wanted = ["Workstream", "Activity Description", "Action By", "Type", "Start Date", "End Date", "Days"];
+      for (let i = 0; i < Math.min(matrix.length, 6); i++) {
+        const cells = (matrix[i] || []).map(c => String(c || "").trim());
+        if (cells.includes("Activity Description")) { headerRow = i; break; }
+      }
+      if (headerRow < 0) return null;
+      const header = (matrix[headerRow] || []).map(c => String(c || "").trim());
+      const col = {};
+      wanted.forEach(name => { const i = header.indexOf(name); if (i >= 0) col[name] = i; });
+      if (col["Activity Description"] == null) return null;
+      const get = (row, name) => (col[name] == null ? "" : (row[col[name]] ?? ""));
+      const records = [];
+      for (const row of matrix.slice(headerRow + 1)) {
+        const name = String(get(row, "Activity Description") || "").trim();
+        const typeRaw = String(get(row, "Type") || "").trim();
+        const start = parseLooseDate(get(row, "Start Date"));
+        const finish = parseLooseDate(get(row, "End Date"));
+        const party = String(get(row, "Action By") || "").trim();
+        const workstream = String(get(row, "Workstream") || "").trim();
+        if (!name && !typeRaw && !start && !finish && !party && !workstream) continue;
+        records.push({ name, typeRaw, start, finish, party, workstream });
+      }
+      const stack = [];
+      return records.map((row, i) => {
+        const type = mapImportedType(row.typeRaw);
+        const ws = row.workstream;
+        let level = 1;
+        const parent = () => [...stack].reverse().find(s => s.name === ws);
+        if (type === "Summary") {
+          const found = ws ? parent() : null;
+          level = found ? Math.min(4, found.level + 1) : 1;
+          while (stack.length && stack[stack.length - 1].level >= level) stack.pop();
+          stack.push({ name: row.name || "Untitled Task", level });
+        } else if (ws && parent()) {
+          level = Math.min(4, parent().level + 1);
+        }
+        return {
+          uid: i + 1,
+          r5_id: String(i + 1),
+          level,
+          name: row.name || "Untitled Task",
+          party: row.party,
+          type,
+          start: row.start,
+          finish: row.finish,
+          status: "",
+          preds: [],
+          notes: ""
+        };
+      });
+    }
+
+    function tryImportCsvSheet(matrix) {
+      if (!matrix.length) return false;
+      const header = (matrix[0] || []).map(h => String(h || "").trim());
+      const idx = {};
+      header.forEach((h, i) => { if (h && idx[h] === undefined) idx[h] = i; });
+      if (!CSV_EXPORT_HEADER.every(h => idx[h] !== undefined)) return false;
+      const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const lines = [CSV_EXPORT_HEADER.join(",")];
+      for (const row of matrix.slice(1)) {
+        if ((row || []).every(c => String(c || "").trim() === "")) continue;
+        const cells = CSV_EXPORT_HEADER.map(h => {
+          let v = row[idx[h]] ?? "";
+          if (h === "Start" || h === "Finish") v = parseLooseDate(v);
+          return csvCell(v);
+        });
+        lines.push(cells.join(","));
+      }
+      const ok = importProgrammeCsv(lines.join("\n"));
+      if (ok) {
+        showToast(tasks.length === 0
+          ? "Imported an empty programme from Excel"
+          : `Imported ${tasks.length} tasks from Excel`);
+      }
+      return ok;
+    }
+
+    async function importProgrammeXlsx(u8) {
+      let files;
+      try {
+        files = readZipCentral(u8);
+      } catch (err) {
+        showToast("Could not read this Excel file — programme not changed");
+        return false;
+      }
+      const byName = new Map(files.map(f => [f.name.replace(/\\/g, "/"), f]));
+      const workbookFile = byName.get("xl/workbook.xml");
+      const relFile = byName.get("xl/_rels/workbook.xml.rels");
+      if (!workbookFile || !relFile) {
+        showToast("This workbook has no programme sheet — programme not changed");
+        return false;
+      }
+      const workbookXml = xmlFromZipBytes(await readZipEntry(u8, workbookFile));
+      const relXml = xmlFromZipBytes(await readZipEntry(u8, relFile));
+      const relById = new Map();
+      const relNs = "http://schemas.openxmlformats.org/package/2006/relationships";
+      for (const rel of relXml.getElementsByTagNameNS(relNs, "Relationship")) {
+        relById.set(rel.getAttribute("Id"), rel.getAttribute("Target") || "");
+      }
+      const sheets = [...workbookXml.getElementsByTagNameNS(XLSX_NS, "sheet")].map(node => ({
+        name: node.getAttribute("name") || "",
+        rid: node.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id")
+      }));
+      const chosen = sheets.find(s => s.name === "Programme & Gantt") || sheets[0];
+      if (!chosen) {
+        showToast("This workbook has no programme sheet — programme not changed");
+        return false;
+      }
+      let target = relById.get(chosen.rid) || "";
+      if (target.startsWith("/")) target = target.slice(1);
+      if (!target.startsWith("xl/")) target = "xl/" + target.replace(/^\.\//, "");
+      const sheetFile = byName.get(target);
+      if (!sheetFile) {
+        showToast("This workbook has no programme sheet — programme not changed");
+        return false;
+      }
+      let shared = [];
+      const ssFile = byName.get("xl/sharedStrings.xml");
+      if (ssFile) {
+        const ssDoc = xmlFromZipBytes(await readZipEntry(u8, ssFile));
+        shared = [...ssDoc.getElementsByTagNameNS(XLSX_NS, "si")].map(sharedStringText);
+      }
+      const matrix = worksheetMatrix(xmlFromZipBytes(await readZipEntry(u8, sheetFile)), shared);
+      const gantt = tasksFromGanttMatrix(matrix);
+      if (gantt) {
+        tasks = gantt;
+        selectedUid = null;
+        collapsedSet.clear();
+        saveState();
+        renderAll();
+        scrollToToday();
+        showToast(gantt.length === 0
+          ? "Imported an empty programme from Excel"
+          : `Imported ${gantt.length} tasks from Excel`);
+        return true;
+      }
+      if (tryImportCsvSheet(matrix)) return true;
+      showToast("This Excel file is not a programme sheet — programme not changed");
+      return false;
+    }
+
+    // =========================================================================
     // 8c. EXCEL (.xlsx) EXPORT — real workbook, no CDN. Layout follows the
     // sample "Programme & Gantt" sheet: 3 header rows, A–G merged down those
     // rows, weekly Monday columns, Days formula, party colours on the timeline.
@@ -2619,11 +2908,9 @@
       // Synchronized vertical scroll between WBS and Gantt
       const wbsScroll = document.getElementById("wbs-scroll");
       const ganttScroll = document.getElementById("gantt-scroll");
-      const wbsHeader = document.getElementById("wbs-header-container");
       let syncing = false;
 
       wbsScroll.addEventListener("scroll", () => {
-        wbsHeader.scrollLeft = wbsScroll.scrollLeft;
         if (syncing) return;
         syncing = true;
         ganttScroll.scrollTop = wbsScroll.scrollTop;
@@ -2758,15 +3045,27 @@
         const file = e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        // v3: the same "Import XML" button also loads a .csv written by "Export .csv"
-        reader.onload = (ev) => {
-          const text = String(ev.target.result || "");
-          const isCsv = /\.csv$/i.test(file.name) ||
-            (!/^\s*</.test(text.replace(/^\uFEFF/, "")) && text.replace(/^\uFEFF/, "").trimStart().startsWith("UID,"));
-          if (isCsv) importProgrammeCsv(text);
-          else importMsProjectXml(text);
+        // Import reads .xml, .csv, and .xlsx (Export Excel and the Programme & Gantt layout).
+        reader.onload = async (ev) => {
+          try {
+            const buf = ev.target.result;
+            const u8 = new Uint8Array(buf);
+            const isZip = u8.length >= 4 && u8[0] === 0x50 && u8[1] === 0x4b;
+            if (isZip || /\.xlsx$/i.test(file.name)) {
+              await importProgrammeXlsx(u8);
+              return;
+            }
+            const text = new TextDecoder("utf-8").decode(u8);
+            const isCsv = /\.csv$/i.test(file.name) ||
+              (!/^\s*</.test(text.replace(/^\uFEFF/, "")) && text.replace(/^\uFEFF/, "").trimStart().startsWith("UID,"));
+            if (isCsv) importProgrammeCsv(text);
+            else importMsProjectXml(text);
+          } catch (err) {
+            console.warn(err);
+            showToast("Could not read this file — programme not changed");
+          }
         };
-        reader.readAsText(file);
+        reader.readAsArrayBuffer(file);
         e.target.value = "";
       });
 
