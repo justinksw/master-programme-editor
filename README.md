@@ -2,4 +2,4 @@
 
 Browser-based programme / Gantt editor.
 
-**Status:** preview branch `preview-milestone-days`. GitHub Pages is served from `main`.
+**Status:** live. GitHub Pages is served from `main`.
