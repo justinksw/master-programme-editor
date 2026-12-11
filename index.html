@@ -84,6 +84,22 @@
       color: var(--text-primary);
     }
 
+    .preview-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #7C2D12;
+      background: #FDBA74;
+      border: 1px solid #C2410C;
+      border-radius: 999px;
+      padding: 3px 10px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
     .metrics-bar {
       display: flex;
       align-items: center;
@@ -221,9 +237,11 @@
       background: var(--bg-panel);
     }
 
-    /* Left WBS Pane */
+    /* Left WBS Pane. Default desktop split is half the workspace.
+       A drag writes an inline width for this session only; it is not stored.
+       The narrow-viewport rule below replaces this width. */
     .left-pane {
-      width: 560px;
+      width: 50%;
       min-width: 280px;
       max-width: 75vw;
       display: flex;
@@ -248,15 +266,35 @@
       overflow-y: auto;
       overflow-x: auto;
       position: relative;
-      scrollbar-gutter: stable;
+      /* No stable gutter: it reserved a strip the sideways scroll could not
+         move into view, so the last column sat under that strip. */
     }
+
+    /* One grid for the header and every row, so a long name or party widens
+       that column for both and the lines stay aligned while the list scrolls
+       sideways or the splitter moves. Tracks are at least as wide as their text.
+       The task-name track absorbs leftover pane width. */
+    .wbs-grid {
+      display: grid;
+      grid-template-columns:
+        max-content
+        minmax(max-content, 1fr)
+        max-content
+        max-content
+        max-content
+        max-content;
+      width: 100%;
+      min-width: max-content;
+      align-content: start;
+    }
+
+    #wbs-rows { display: contents; }
 
     .wbs-header-row, .wbs-row {
       display: grid;
-      grid-template-columns: 54px minmax(220px, 1fr) 84px 104px 104px 48px;
+      grid-template-columns: subgrid;
+      grid-column: 1 / -1;
       align-items: center;
-      min-width: 614px;
-      width: 100%;
       box-sizing: border-box;
     }
 
@@ -360,6 +398,8 @@
 
     .inline-date {
       width: 100%;
+      min-width: max-content;
+      field-sizing: content;
       border: 1px solid transparent !important;
       background: transparent !important;
       padding: 2px 3px !important;
@@ -374,6 +414,8 @@
 
     .inline-num {
       width: 100%;
+      min-width: max-content;
+      field-sizing: content;
       border: 1px solid transparent !important;
       background: transparent !important;
       padding: 2px 4px !important;
@@ -390,7 +432,8 @@
     /* v3: left-list inline editors for ID, Task Name, Party — same quiet look as Start/Finish */
     .inline-text {
       width: 100%;
-      min-width: 0;
+      min-width: max-content;
+      field-sizing: content;
       border: 1px solid transparent !important;
       background: transparent !important;
       padding: 2px 3px !important;
@@ -793,14 +836,6 @@
       }
     }
 
-    /* v3 PC only (>=861px): widen left-list Start/Finish so the full date incl. year is
-       readable beside the calendar icon. Phone-width rules above are unchanged. */
-    @media (min-width: 861px) {
-      .wbs-header-row, .wbs-row {
-        grid-template-columns: 54px minmax(220px, 1fr) 84px 116px 116px 48px;
-        min-width: 638px;
-      }
-    }
   </style>
 </head>
 <body>
@@ -810,6 +845,7 @@
       <div class="toolbar-row">
         <div class="title-group">
           <div class="app-title">Master Programme Editor</div>
+          <div class="preview-badge" id="preview-badge" title="Preview branch. GitHub Pages still serves main. This is not the live site.">PREVIEW · not the live site</div>
           <div class="metrics-bar tabular">
             <span class="metric-item">Tasks <span class="metric-val" id="metric-total">0</span></span>
             <span class="metric-item">Final Date <span class="metric-val" id="metric-final">—</span></span>
@@ -855,6 +891,7 @@
       <!-- Left WBS Table -->
       <section class="left-pane" id="left-pane">
         <div class="wbs-table-scroll" id="wbs-scroll">
+          <div class="wbs-grid" id="wbs-grid">
           <div class="wbs-header-row" id="wbs-header-row">
             <div class="wbs-header-cell" data-sort="uid">ID<span class="sort-ind" data-sort-ind="uid"></span></div>
             <div class="wbs-header-cell" data-sort="name">Task Name<span class="sort-ind" data-sort-ind="name"></span></div>
@@ -864,6 +901,7 @@
             <div class="wbs-header-cell" data-sort="days" style="justify-content:flex-end;">Days<span class="sort-ind" data-sort-ind="days"></span></div>
           </div>
           <div id="wbs-rows"></div>
+          </div>
         </div>
       </section>
 
@@ -1169,9 +1207,9 @@
     }
 
     function syncWbsHeaderGutter() {
-      // Column labels live in the same scroller as the rows, so they share one
-      // scroll position and the same grid tracks. Widening the pane grows both
-      // together; scrolling sideways moves the labels with the column lines.
+      // Header and rows are one subgrid inside #wbs-scroll, so they already share
+      // column tracks. Widening the pane grows both together; scrolling sideways
+      // moves the labels with the column lines. Nothing to measure here.
     }
 
     function updateSortIndicators() {
@@ -2880,7 +2918,9 @@
       const ganttScroll = document.getElementById("gantt-scroll");
       const pxPerDay = ZOOM_PX_PER_DAY[currentZoom];
       const todayX = diffDays(timelineStart, localTodayStr()) * pxPerDay;
-      ganttScroll.scrollLeft = Math.max(0, todayX - ganttScroll.clientWidth * 0.35);
+      // 2:8 — the Today line sits 20% from the left edge of the Gantt pane.
+      // Same position on first paint, after import, and when Today is clicked.
+      ganttScroll.scrollLeft = Math.max(0, todayX - ganttScroll.clientWidth * 0.2);
     }
 
     // =========================================================================
