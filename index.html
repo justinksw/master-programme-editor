@@ -77,6 +77,29 @@
       flex-wrap: wrap;
     }
 
+
+    .preview-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #7C2D12;
+      background: #FDBA74;
+      border: 1px solid #C2410C;
+      border-radius: 999px;
+      padding: 3px 10px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: default;
+    }
+    .btn:disabled:hover { background: var(--bg-panel); }
+
     .app-title {
       font-size: 15px;
       font-weight: 600;
@@ -855,12 +878,15 @@
       <div class="toolbar-row">
         <div class="title-group">
           <div class="app-title">Master Programme Editor</div>
+          <div class="preview-badge" id="preview-badge" title="Preview branch. GitHub Pages still serves main. This is not the live site.">PREVIEW · not the live site</div>
           <div class="metrics-bar tabular">
             <span class="metric-item">Tasks <span class="metric-val" id="metric-total">0</span></span>
             <span class="metric-item">Final Date <span class="metric-val" id="metric-final">—</span></span>
           </div>
         </div>
         <div class="controls-group">
+          <button class="btn" id="btn-back" title="Move back to the previous edit (Ctrl+Z)" disabled>Back</button>
+          <button class="btn" id="btn-next" title="Go to the next edit" disabled>Next</button>
           <button class="btn btn-primary" id="btn-add-task">+ Add Task</button>
           <button class="btn" id="btn-import-xml" title="Import .xml, .csv, or Excel .xlsx">Import</button>
           <input type="file" id="file-import-xml" accept=".xml,.csv,.xlsx" style="display:none" />
@@ -1103,7 +1129,77 @@
       return Math.max(1, diffDays(t.start, t.finish) + 1);
     }
 
+    // Undo history is session-only. Each committed programme edit stores the
+    // tasks array as it was before that edit. View-only actions (search, filter,
+    // zoom, selection, collapse, scroll) do not call saveState, so they are not steps.
+    const undoStack = [];
+    const redoStack = [];
+    const HISTORY_LIMIT = 80;
+    let historyLock = false;
+    let historyBaseline = null;
+    let categoryTyping = false;
+    let categoryFocusSnap = null;
+    let categoryFocusValue = null;
+    let notesFocusValue = null;
+
+    function snapshotProgramme() {
+      return JSON.stringify(tasks);
+    }
+
+    function syncHistoryButtons() {
+      const back = document.getElementById("btn-back");
+      const next = document.getElementById("btn-next");
+      if (back) back.disabled = undoStack.length === 0;
+      if (next) next.disabled = redoStack.length === 0;
+    }
+
+    function rememberHistory() {
+      if (historyLock || categoryTyping) return;
+      const current = snapshotProgramme();
+      if (historyBaseline === null) {
+        historyBaseline = current;
+        return;
+      }
+      if (current === historyBaseline) return;
+      undoStack.push(historyBaseline);
+      if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
+      redoStack.length = 0;
+      historyBaseline = current;
+      syncHistoryButtons();
+    }
+
+    function restoreProgramme(json) {
+      historyLock = true;
+      tasks = JSON.parse(json);
+      if (selectedUid !== null && !tasks.some(t => t.uid === selectedUid)) selectedUid = null;
+      const live = new Set(tasks.map(t => t.uid));
+      collapsedSet = new Set([...collapsedSet].filter(uid => live.has(uid)));
+      saveState();
+      historyLock = false;
+      historyBaseline = snapshotProgramme();
+      populatePartyDropdown();
+      renderAll();
+      syncHistoryButtons();
+    }
+
+    function undoProgramme() {
+      if (undoStack.length === 0) return;
+      const current = snapshotProgramme();
+      const prev = undoStack.pop();
+      redoStack.push(current);
+      restoreProgramme(prev);
+    }
+
+    function redoProgramme() {
+      if (redoStack.length === 0) return;
+      const current = snapshotProgramme();
+      const next = redoStack.pop();
+      undoStack.push(current);
+      restoreProgramme(next);
+    }
+
     function saveState() {
+      rememberHistory();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
       } catch (e) {
@@ -1912,13 +2008,34 @@
         renderAll();
       });
 
-      document.getElementById("insp-category").addEventListener("input", (e) => {
+      const catInp = document.getElementById("insp-category");
+      catInp.addEventListener("focus", (e) => {
+        categoryFocusValue = e.target.value;
+        categoryFocusSnap = snapshotProgramme();
+        categoryTyping = true;
+      });
+      catInp.addEventListener("input", (e) => {
         t.category = e.target.value;
         saveState();
         paintCategoryMark(t);
       });
+      catInp.addEventListener("blur", () => {
+        categoryTyping = false;
+        const current = snapshotProgramme();
+        if (categoryFocusSnap !== null && current !== categoryFocusSnap) {
+          undoStack.push(categoryFocusSnap);
+          if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
+          redoStack.length = 0;
+          historyBaseline = current;
+          syncHistoryButtons();
+        }
+        categoryFocusSnap = null;
+        categoryFocusValue = null;
+      });
 
-      document.getElementById("insp-notes").addEventListener("change", (e) => {
+      const notesInp = document.getElementById("insp-notes");
+      notesInp.addEventListener("focus", (e) => { notesFocusValue = e.target.value; });
+      notesInp.addEventListener("change", (e) => {
         t.notes = e.target.value;
         saveState();
         if (searchQuery.trim() !== "") { // search matches notes
@@ -3079,6 +3196,9 @@
       });
 
       // Filters
+      document.getElementById("filter-search").addEventListener("focus", (e) => {
+        e.target.dataset.editStart = e.target.value;
+      });
       document.getElementById("filter-search").addEventListener("input", (e) => {
         searchQuery = e.target.value;
         renderAll();
@@ -3230,11 +3350,41 @@
       document.getElementById("modal-backdrop").addEventListener("click", (e) => {
         if (e.target.id === "modal-backdrop") closeModal();
       });
+
+      document.getElementById("btn-back").addEventListener("click", () => undoProgramme());
+      document.getElementById("btn-next").addEventListener("click", () => redoProgramme());
+
+      // Ctrl+Z (and Cmd+Z on Mac) runs Back. No redo shortcut is added.
+      // While a text field still has typing that has not been committed, leave
+      // Ctrl+Z to the browser so it undoes the typing in that field.
+      document.addEventListener("keydown", (e) => {
+        if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+        if (e.key !== "z" && e.key !== "Z") return;
+        if (fieldHasUncommittedText(document.activeElement)) return;
+        e.preventDefault();
+        undoProgramme();
+      });
+    }
+
+    function fieldHasUncommittedText(el) {
+      if (!el || !el.matches) return false;
+      if (el.matches("textarea, input[type='text'], input[type='search'], input[type='number']")) {
+        if (el.id === "insp-category") {
+          return categoryFocusValue !== null && el.value !== categoryFocusValue;
+        }
+        if (el.id === "insp-notes") {
+          return notesFocusValue !== null && el.value !== notesFocusValue;
+        }
+        if (el.dataset.editStart !== undefined) return el.value !== el.dataset.editStart;
+      }
+      return false;
     }
 
     // Boot
     loadState();
+    historyBaseline = snapshotProgramme();
     initEvents();
+    syncHistoryButtons();
     updateTodayButton();
     renderAll();
     scrollToToday();
